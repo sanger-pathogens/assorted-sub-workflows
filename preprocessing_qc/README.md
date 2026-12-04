@@ -8,8 +8,8 @@ QC for paired short reads (`Platform` `ILLUMINA` or `PUBLIC_PAIRED`). Other plat
    iRODS, which NPG has already depleted. This relies on `meta.input_source`, which `MIXED_INPUT` sets.
 2. **fastp**: quality trimming matched to the previous Trimmomatic defaults (`SLIDINGWINDOW:4:20 CROP:151
    MINLEN:70`), plus forced polyG tail trimming.
-3. **sylph**: each sample is sketched, then the sketches are profiled in batches (`--sylph_profile_batch_size`),
-   so the database is loaded once per batch rather than once per sample. `sylph-tax` adds the taxonomy.
+3. **sylph**: taxonomic profiling with [taxo_profile](../taxo_profile/README.md) (`--sylph_profile`). Alpha
+   diversity is off here (`--calculate_alpha_diverity false`).
 4. **MultiQC**: one report across all samples of the bowtie2 human alignment rates, fastp trimming and sylph-tax
    profiles (`--qc_multiqc_report`, default on). It is made once every sample has finished.
 
@@ -52,8 +52,6 @@ includeConfig "./assorted-sub-workflows/preprocessing_qc/preprocessing_qc.config
 Emits: `preprocessed_reads_ch` (`[meta, read_1, read_2]`, plus any non-Illumina items unchanged), `fastp_stats`,
 `host_removal_stats`, `sylph_report` and `sylphtax_mpa_report` (both `[meta, file]`), and `multiqc_report`.
 
-Sylph profiling waits for every sample to be sketched before the batches start.
-
 ## Parameters
 
 | Parameter                  | Default                              | Description                                                                                  |
@@ -65,12 +63,7 @@ Sylph profiling waits for every sample to be sketched before the batches start.
 | `--fastp_trim_poly_g`      | `true`                               | Force polyG trimming (`-g`); false disables it (`-G`).                                       |
 | `--save_individual_fastp_reports` | `true`                       | Publish fastp JSON/HTML reports.                                                             |
 | `--publish_clean_reads`    | `true`                               | Publish QC'd reads.                                                                          |
-| `--sylph_profile`          | `true`                               | Run sylph profiling.                                                                         |
-| `--sylph_db`               | GTDB r232 c200 (`/data/pam/software`) | Sylph database.                                                                              |
-| `--sylph_tax_metadata`     | GTDB r232                            | sylph-tax metadata matching `--sylph_db`.                                                    |
-| `--sylph_profile_options`  | `-u`                                 | Extra `sylph profile` options; `-u` estimates the unknown fraction.                          |
-| `--sylph_profile_batch_size` | `200`                              | Samples per `sylph profile` job.                                                             |
-| `--save_sylph_sketches`    | `false`                              | Publish sylph sketches.                                                                      |
+| `--sylph_profile`          | `true`                               | Run sylph profiling; other sylph options are in [taxo_profile](../taxo_profile/README.md).  |
 | `--qc_multiqc_report`      | `true`                               | Make one MultiQC report of bowtie2, fastp and sylph-tax results across all samples.          |
 | `--qc_report_name`         | `qc_report`                          | MultiQC report name (`<date>-<qc_report_name>.html`).                                        |
 | `--qc_multiqc_config`      | `qc/assets/multiqc_config.yaml`      | MultiQC config for the report (sample naming, section order).                                |
@@ -81,5 +74,3 @@ Sylph profiling waits for every sample to be sketched before the batches start.
 | --------- | ------- | -------------------------------------------------- |
 | bowtie2 (NPG P4) | 2.5.4 | `ghcr.io/wtsi-npg/p4:0.48.5`                  |
 | fastp     | 0.23.4  | `quay.io/biocontainers/fastp:0.23.4--hadf994f_2`    |
-| sylph     | 1.0.0   | `quay.io/biocontainers/sylph:1.0.0--hb42e459_0`     |
-| sylph-tax | 1.9.2   | `quay.io/biocontainers/sylph-tax:1.9.2--pyhdfd78af_0` |

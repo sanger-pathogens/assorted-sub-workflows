@@ -6,7 +6,7 @@
                 "help_text": "Run sylph taxonomic classification."
             },
             "sylph_db":{
-                "default": "/data/pam/software/sylph/gtdb-r226-c200-dbv1/gtdb-r226-c200-dbv1.syldb",
+                "default": "/data/pam/software/sylph/gtdb-r232-c200-dbv1/gtdb-r232-c200-dbv1.syldb",
                 "help_text": "Path to sylph database."
             },
             "save_sylph_sketches":{
@@ -18,8 +18,16 @@
                 "help_text": "Value of k. Only k = 21, 31 are currently supported."
             },
             "sylph_tax_metadata": {
-                "default": "/data/pam/software/sylph-tax/v1/gtdb_r226_metadata.tsv",
+                "default": "/data/pam/software/sylph-tax/v1/gtdb_r232_metadata.tsv",
                 "help_text": "Path to the sylph-tax metadata TSV to use for taxprof."
+            },
+            "sylph_profile_options": {
+                "default": "",
+                "help_text": "Extra options for sylph profile."
+            },
+            "sylph_profile_batch_size": {
+                "default": 200,
+                "help_text": "Number of samples profiled per sylph profile job; the database is loaded once per batch."
             },
             "genome_path_prefix": {
                 "default": "",

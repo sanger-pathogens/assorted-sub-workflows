@@ -1,4 +1,5 @@
 process COLLATE_FASTQ {
+    tag "${meta.ID}"
     label 'cpu_2'
     label "mem_${params.large_data ? 10 : 1}"
     label "time_queue_from_${params.large_data ? 'week' : 'normal'}"

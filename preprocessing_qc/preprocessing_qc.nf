@@ -2,9 +2,7 @@
 include { BOWTIE2_HOST_REMOVAL } from './modules/host_removal.nf'
 include { FASTP
           COLLATE_FASTP_STATS  } from './modules/fastp.nf'
-include { SYLPH_SKETCH
-          SYLPH_PROFILE
-          SYLPHTAX_TAXPROF     } from './modules/sylph.nf'
+include { TAXO_PROFILE         } from '../taxo_profile/taxo_profile.nf'
 include { PASS_OR_FAIL_SYLPH   } from './modules/pass_or_fail.nf'
 include { MULTIQC              } from '../reporting/modules/multiqc.nf'
 
@@ -104,11 +102,13 @@ workflow QC_ILLUMINA {
         | set { pass_fail_fastp_ch }
 
         if (params.sylph_profile) {
-            SYLPH(preprocessed_reads_ch)
-            sylph_report = SYLPH.out.sylph_report
-            sylphtax_mpa_report = SYLPH.out.sylphtax_mpa_report
+
+            TAXO_PROFILE(preprocessed_reads_ch)
+            sylph_report = TAXO_PROFILE.out.sylph_report
+            sylphtax_mpa_report = TAXO_PROFILE.out.sylphtax_mpa_report
             
             PASS_OR_FAIL_SYLPH(sylphtax_mpa_report)
+
             pass_fail_sylph_ch = PASS_OR_FAIL_SYLPH.out.pass_or_fail.map { meta, pass_fail -> [meta.ID, pass_fail] }
 
             // [sample_id, 6 fastp grades, sylph grade]; NA where a sample is missing from either side
@@ -118,9 +118,11 @@ workflow QC_ILLUMINA {
                 [id] + (fastp_grades ?: ["NA"] * n_fastp_grades) + [sylph_grade ?: "NA"]
             }
         } else {
+
             sylph_report = Channel.empty()
             sylphtax_mpa_report = Channel.empty()
             pass_fail_channel = pass_fail_fastp_ch.map { id, fastp_grades -> [id] + fastp_grades }
+        
         }
 
         if (params.qc_multiqc_report) {
@@ -172,46 +174,4 @@ workflow QC_ILLUMINA {
     sylphtax_mpa_report
     multiqc_report
     qc_summary
-}
-
-workflow SYLPH {
-    take:
-    reads_ch // meta, read_1, read_2
-
-    main:
-    SYLPH_SKETCH(reads_ch)
-
-    // batches are sorted by name so the same samples give the same batches and -resume reuses them
-    SYLPH_SKETCH.out.sketch
-    | map { meta, sketch -> sketch }
-    | toSortedList { a, b -> a.name <=> b.name }
-    | flatMap { sketches -> sketches.collate(params.sylph_profile_batch_size).withIndex().collect { batch, index -> [ index, batch ] } }
-    | SYLPH_PROFILE
-
-    SYLPH_PROFILE.out.batch_report
-    | combine(channel.fromPath(params.sylph_tax_metadata, checkIfExists: true))
-    | SYLPHTAX_TAXPROF
-
-    // per-sample reports are named after the sample ID, so pair them back up with their meta
-    SYLPH_SKETCH.out.sketch
-    | map { meta, sketch -> [ meta.ID, meta ] }
-    | set { meta_by_id_ch }
-
-    SYLPH_PROFILE.out.sylph_reports
-    | flatten
-    | map { report -> [ report.name - ~/_sylph_profile\.tsv$/, report ] }
-    | join(meta_by_id_ch)
-    | map { id, report, meta -> [ meta, report ] }
-    | set { sylph_report }
-
-    SYLPHTAX_TAXPROF.out.sylphtax_mpa_reports
-    | flatten
-    | map { report -> [ report.baseName, report ] }
-    | join(meta_by_id_ch)
-    | map { id, report, meta -> [ meta, report ] }
-    | set { sylphtax_mpa_report }
-
-    emit:
-    sylph_report
-    sylphtax_mpa_report
 }

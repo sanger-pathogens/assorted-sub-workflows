@@ -40,13 +40,36 @@ workflow TAXO_PROFILE {
     
     if (params.sylph_profile){
         SYLPH_SKETCH(read_ch)
-        | SYLPH_PROFILE
-        | set { sylph_report }
 
-        sylph_report
+        SYLPH_SKETCH.out.sketch
+        | map { meta, sketch -> sketch }
+        | toSortedList { a, b -> a.name <=> b.name }
+        | flatMap { sketches -> sketches.collate(params.sylph_profile_batch_size).withIndex().collect { batch, index -> [ index, batch ] } }
+        | SYLPH_PROFILE
+
+        SYLPH_PROFILE.out.batch_report
         | combine(sylph_tax_metadata_ch)
         | SYLPHTAX_TAXPROF
+
+        // per-sample reports are named after the sample ID, so pair them back up with their meta
+        SYLPH_SKETCH.out.sketch
+        | map { meta, sketch -> [ meta.ID, meta ] }
+        | set { meta_by_id_ch }
+
+        SYLPH_PROFILE.out.sylph_reports
+        | flatten
+        | map { report -> [ report.name - ~/_sylph_profile\.tsv$/, report ] }
+        | join(meta_by_id_ch)
+        | map { id, report, meta -> [ meta, report ] }
+        | set { sylph_report }
+
+        SYLPHTAX_TAXPROF.out.sylphtax_mpa_report
+        | flatMap { batch_index, reports -> reports }
+        | map { report -> [ report.baseName, report ] }
+        | join(meta_by_id_ch)
+        | map { id, report, meta -> [ meta, report ] }
         | set { sylphtax_mpa_report }
+
     } else {
         sylph_report = channel.empty()
         sylphtax_mpa_report = channel.empty()

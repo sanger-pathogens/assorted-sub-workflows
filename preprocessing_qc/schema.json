@@ -46,43 +46,11 @@
         "Sylph": {
             "sylph_profile": {
                 "default": true,
-                "help_text": "Run sylph taxonomic profiling on the QC'd reads."
+                "help_text": "Run sylph taxonomic profiling on the QC'd reads. Other sylph options are in the taxo_profile schema."
             },
-            "sylph_db": {
-                "default": "/data/pam/software/sylph/gtdb-r232-c200-dbv1/gtdb-r232-c200-dbv1.syldb",
-                "help_text": "Sylph database to profile against."
-            },
-            "sylph_tax_metadata": {
-                "default": "/data/pam/software/sylph-tax/v1/gtdb_r232_metadata.tsv",
-                "help_text": "sylph-tax taxonomy metadata matching --sylph_db."
-            },
-            "sylph_k": {
-                "default": 31,
-                "help_text": "k-mer size for sylph sketches (21 or 31)."
-            },
-            "sylph_profile_options": {
-                "default": "",
-                "help_text": "Extra options for sylph profile (default: empty string)."
-            },
-            "sylph_profile_batch_size": {
-                "default": 200,
-                "help_text": "Number of samples profiled per sylph profile job; the database is loaded once per batch."
-            },
-            "save_sylph_sketches": {
+            "calculate_alpha_diverity": {
                 "default": false,
-                "help_text": "Publish sylph sketches into <outdir>/<ID>/sylph/."
-            },
-            "genome_path_prefix": {
-                "default": "",
-                "help_text": "Path to prefix sylph references in sylph database paths to make them resolvable."
-            },
-            "sylph_estimate_unknown": {
-                "default": "true",
-                "help_text": "Estimate proportion of classified sequences where the sum of Sequence_abundance column is the percentage of classified reads."
-            },
-            "sylph_read_seq_id" : {
-                "default": "99.5",
-                "help_text": "Estimated percentage identity of your sequences (i.e. 100 - error percent). 99.5 is recommended for Illumina reads. Set this parameter to false to enable sylph to provide its own estimate for percentage identity. See Sylph documentation for additional information."
+                "help_text": "Calculate alpha diversity from the sylph profiles (taxo_profile)."
             }
         },
         "MultiQC": {
