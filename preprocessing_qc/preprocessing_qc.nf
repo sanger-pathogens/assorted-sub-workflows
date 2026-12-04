@@ -69,7 +69,7 @@ workflow QC_ILLUMINA {
     reads_ch // meta, read_1, read_2
 
     main:
-    if (params.run_qc) {
+    if (params.preprocessing_qc) {
         if (!(params.host_removal in ["auto", "all", "none"])) {
             error "--host_removal must be one of auto, all or none (got '${params.host_removal}')"
         }

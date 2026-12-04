@@ -104,7 +104,7 @@ output directory, so they are not downloaded again. A sample counts as present w
 - `--save_method flat`: under `<outdir>/<preexisting_output_dir>/`
 
 These four parameters are normally set by the pipeline (in irods_extractor they follow `--only_new_input` and
-point at the preprocessed reads when `--preprocessing true`), not by users.
+point at the preprocessed reads when `--preprocessing_qc true`), not by users.
 
 ## ONT read selection
 

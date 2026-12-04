@@ -2,7 +2,7 @@
     "pipeline": "QC (sub-workflow)",
     "params": {
         "QC options": {
-            "run_qc": {
+            "preprocessing_qc": {
                 "default": true,
                 "help_text": "Run QC (human read removal, fastp trimming, sylph profiling) on paired short reads. When false, reads pass through unchanged."
             },
