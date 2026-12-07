@@ -2,7 +2,7 @@ process BOWTIE2_HOST_REMOVAL {
     tag "${meta.ID}"
     label 'cpu_8'
     label 'mem_10'
-    label 'time_queue_from_long'
+    label 'time_queue_from_normal'
 
     container 'ghcr.io/wtsi-npg/p4:0.48.5'
 

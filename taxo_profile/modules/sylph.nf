@@ -1,7 +1,7 @@
 process SYLPH_SKETCH {
     tag "${meta.ID}"
-    label 'cpu_4'
-    label 'mem_4'
+    label 'cpu_1'
+    label 'mem_1'
     label 'time_queue_from_small'
 
     publishDir "${params.outdir}/${meta.ID}/sylph/", pattern: "*.sylsp", mode: 'copy', overwrite: true, enabled: params.save_sylph_sketches
