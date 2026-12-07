@@ -3,6 +3,7 @@ process PREDICT {
     label 'mem_500M'
     label 'time_12'
 
+    secret 'MLFLOW_TRACKING_TOKEN'
     container "quay.io/sangerpathogens/pipeline_resource_optimisation:test_7"
 
     input:
