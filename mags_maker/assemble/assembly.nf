@@ -48,7 +48,7 @@ workflow METAWRAP_ASSEMBLE {
             // sample_ID,...,prediction, one line per row of the table.
             PREDICT( channel.fromPath ( params.model_x_table, checkIfExists: true ) )
 
-            PREDICT.out.labels
+            PREDICT.out.predictions
             .splitCsv ( header:true, sep:',', strip:true )
             .map { row -> [ row.sample_ID, row.prediction ] }   // [ sample_ID, prediction ]
             .set { labels_ch }

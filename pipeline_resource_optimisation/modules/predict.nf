@@ -10,7 +10,7 @@ process PREDICT {
     path(model_x_table)
 
     output:
-    path("predictions.csv"), emit: labels
+    path("predictions.csv"), emit: predictions
 
     script:
     """
@@ -21,6 +21,6 @@ process PREDICT {
         --data ${model_x_table} \\
         --adjust-value ${params.model_adjust_value} \\
         --adjust-scale ${params.model_adjust_scale} \\
-        > predictions.txt
+        > predictions.csv
     """
 }
