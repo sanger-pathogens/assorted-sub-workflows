@@ -1,7 +1,20 @@
 process METASPADES {
     tag "${meta.ID}"
     label 'cpu_8'
-    memory { meta.memory_label }
+    memory { 
+        def retry_mb  = 32000 
+        def predicted = meta.assembly_prediction ? (meta.assembly_prediction as BigDecimal) as long : null
+
+        if ( task.attempt == 1 && predicted ) {
+            "${predicted} MB"                                            // first try: trust the model
+        } else if ( task.attempt > 1 && predicted) {
+            def retry_eval = (predicted >= retry_mb) ? retry_mb * task.attempt : retry_mb
+            "${retry_eval} MB"   // retry: always more than the prediction
+        } else {
+            "${retry_mb * task.attempt} MB"                              // model off: plain label-style scaling
+        }
+    }
+
     label 'time_12'
 
     container 'quay.io/biocontainers/spades:3.15.5--h95f258a_1'

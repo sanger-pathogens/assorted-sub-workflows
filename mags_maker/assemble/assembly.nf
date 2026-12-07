@@ -45,22 +45,23 @@ workflow METAWRAP_ASSEMBLE {
         }
 
         if (params.assembly_model) {
-            // One PREDICT task for the whole table. It emits a headerless CSV of
-            // sample_ID,prediction, one line per row of the table.
+            // sample_ID,...,prediction, one line per row of the table.
             PREDICT( channel.fromPath ( params.model_x_table, checkIfExists: true ) )
 
             PREDICT.out.labels
-            .splitCsv ( header:false, sep:',', strip:true )   // [ sample_ID, prediction ]
+            .splitCsv ( header:true, sep:',', strip:true )
+            .map { row -> [ row.sample_ID, row.prediction ] }   // [ sample_ID, prediction ]
             .set { labels_ch }
 
-            // Merge each sample's prediction into its meta map, where METASPADES reads it
+            // Match each sample's prediction to its reads on meta.ID == sample_ID and add it to
+            // the meta map as meta.assembly_prediction, where METASPADES reads it
             reads_ch
             .map { meta, read_1, read_2 -> [ meta.ID, meta, read_1, read_2 ] }
             .join ( labels_ch, failOnMismatch: true, failOnDuplicate: true )
-            .map { id, meta, read_1, read_2, label -> [ meta + [ memory_label: "${label} MB" ], read_1, read_2 ] }
+            .map { id, meta, read_1, read_2, prediction -> [ meta + [ METASPADES_prediction: prediction ], read_1, read_2 ] }
             .set { reads_with_label }
         } else {
-            reads_with_label = reads_ch
+            reads_with_albel = reads_ch
         }
 
         METASPADES(reads_with_label)
