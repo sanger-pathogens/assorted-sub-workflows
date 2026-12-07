@@ -78,7 +78,7 @@ process SYLPH_QUERY {
 process SYLPHTAX_TAXPROF {
     tag "${key instanceof Map ? key.ID : "batch_${key}"}"
     label 'cpu_1'
-    label 'mem_4'
+    label 'mem_2'
     label 'time_queue_from_small'
 
     publishDir params.outdir, saveAs: { filename -> "${file(filename).baseName}/sylph/${filename}" }, pattern: "*.sylphmpa", mode: 'copy', overwrite: true
