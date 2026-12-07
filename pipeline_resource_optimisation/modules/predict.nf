@@ -18,7 +18,7 @@ process PREDICT {
         -n ${params.model} \\
         -tag ${params.model_tag} \\
         --predict \\
-        --data features.csv \\
+        --data ${model_x_table} \\
         --adjust-value ${params.model_adjust_value} \\
         --adjust-scale ${params.model_adjust_scale} \\
         > predictions.txt
