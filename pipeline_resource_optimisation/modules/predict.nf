@@ -1,5 +1,4 @@
 process PREDICT {
-    tag "${meta.ID}"
     label 'cpu_1'
     label 'mem_500M'
     label 'time_12'
@@ -7,22 +6,20 @@ process PREDICT {
     container "quay.io/sangerpathogens/pipeline_resource_optimisation:test_7"
 
     input:
-    tuple val(meta), val(features_csv)
+    path(model_x_table)
 
     output:
-    tuple val(meta), stdout, emit: label
+    path("labels.csv"), emit: labels
 
     script:
-    // features_json is a single JSON object holding one row of the model x table.
-    // The predicted value is left on stdout so it can go straight into the meta map -
-    // anything else the tool has to say must go to stderr to keep the value clean.
     """
     modelling predict \\
         -n ${params.model} \\
         -tag ${params.model_tag} \\
         --predict \\
-        --data ${features_csv} \\
+        --data features.csv \\
         --adjust-value ${params.model_adjust_value} \\
-        --adjust-scale ${params.model_adjust_scale}
+        --adjust-scale ${params.model_adjust_scale} \\
+        > predictions.txt
     """
 }
