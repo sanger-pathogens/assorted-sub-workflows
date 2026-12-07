@@ -3,7 +3,7 @@ process METASPADES {
     label 'cpu_8'
     memory { 
         def retry_mb  = 32000 
-        def predicted = meta.assembly_prediction ? (meta.assembly_prediction as BigDecimal) as long : null
+        def predicted = meta.METASPADES_prediction ? (meta.METASPADES_prediction as BigDecimal) as long : null
 
         if ( task.attempt == 1 && predicted ) {
             "${predicted} MB"                                            // first try: trust the model

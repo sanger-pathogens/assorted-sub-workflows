@@ -10,7 +10,7 @@ process PREDICT {
     path(model_x_table)
 
     output:
-    path("labels.csv"), emit: labels
+    path("predictions.csv"), emit: labels
 
     script:
     """
