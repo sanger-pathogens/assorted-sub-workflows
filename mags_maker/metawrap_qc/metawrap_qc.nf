@@ -48,5 +48,5 @@ workflow METAWRAP_QC {
 
     emit:
     filtered_reads = FILTER_HOST_READS.out.cleaned_ch
-
+    collate_stats_ch = COLLATE_STATS.out.stats_ch
 }

@@ -61,7 +61,7 @@ workflow METAWRAP_ASSEMBLE {
             .map { id, meta, read_1, read_2, prediction -> [ meta + [ METASPADES_prediction: prediction ], read_1, read_2 ] }
             .set { reads_with_label }
         } else {
-            reads_with_albel = reads_ch
+            reads_with_label = reads_ch
         }
 
         METASPADES(reads_with_label)
