@@ -7,7 +7,7 @@ QC for paired short reads (`Platform` `ILLUMINA` or `PUBLIC_PAIRED`). Other plat
    only if neither mate aligns. With `--host_removal auto` (default) it runs on every sample except reads from
    iRODS, which NPG has already depleted. This relies on `meta.input_source`, which `MIXED_INPUT` sets.
 2. **fastp**: quality trimming matched to the previous Trimmomatic defaults (`SLIDINGWINDOW:4:20 CROP:151
-   MINLEN:70`), plus forced polyG tail trimming.
+MINLEN:70`), plus forced polyG tail trimming.
 3. **sylph**: taxonomic profiling with [taxo_profile](../taxo_profile/README.md) (`--sylph_profile`). Alpha
    diversity is off here (`--calculate_alpha_diverity false`).
 4. **MultiQC**: one report across all samples of the bowtie2 human alignment rates, fastp trimming and sylph-tax
@@ -57,31 +57,31 @@ Emits: `preprocessed_reads_ch` (`[meta, read_1, read_2]`, plus any non-Illumina 
 Each QC step adds its results to the meta of `preprocessed_reads_ch`, so they are emitted only once sylph has
 finished for every sample:
 
-| Step           | Meta fields                                                                                     |
-| -------------- | ----------------------------------------------------------------------------------------------- |
-| Host removal   | `host_reads_in`, `host_reads_aligned_human`, `host_reads_kept`, `host_pct_removed` (if it ran)  |
-| fastp          | every field `fastp_qc()` in [modules/fastp.nf](modules/fastp.nf) returns, prefixed `fastp_`: read and base counts, Q30, GC, duplication, filtered reads, and PASS/WARN/FAIL grades `fastp_read{1,2}_per_base_quality`, `fastp_read{1,2}_per_seq_quality`, `fastp_read{1,2}_per_base_N` |
-| sylph          | `sylph_taxonomy`: PASS/FAIL against `--genus_abundance_threshold` and `--species_abundance_threshold`, NA if sylph gave no profile |
+| Step         | Meta fields                                                                                                                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Host removal | `host_reads_in`, `host_reads_aligned_human`, `host_reads_kept`, `host_pct_removed` (if it ran)                                                                                                                                                                                         |
+| fastp        | every field `fastp_qc()` in [modules/fastp.nf](modules/fastp.nf) returns, prefixed `fastp_`: read and base counts, Q30, GC, duplication, filtered reads, and PASS/WARN/FAIL grades `fastp_read{1,2}_per_base_quality`, `fastp_read{1,2}_per_seq_quality`, `fastp_read{1,2}_per_base_N` |
+| sylph        | `sylph_taxonomy`: PASS/FAIL against `--genus_abundance_threshold` and `--species_abundance_threshold`, NA if sylph gave no profile                                                                                                                                                     |
 
 ## Parameters
 
-| Parameter                  | Default                              | Description                                                                                  |
-| -------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------- |
-| `--preprocessing_qc`       | `true`                               | Run reads preprocessing (human read removal with Bowtie2 + reads quality trimming and filtering with fastp) and QC (fastp reads quality report + Sylph taxonomy profiling). When false, reads pass through unchanged and the QC outputs are empty.               |
-| `--host_removal`           | `auto`                               | `auto` (all but reads pulled from Sanger iRODS), `all` or `none`.                                               |
-| `--host_bowtie2_index`     | NPG T2T-CHM13v2.0                    | bowtie2 index of the human reference genome.                                                        |
-| `--fastp_options`          | see `qc.config`                      | Options passed to fastp.                                                                     |
-| `--fastp_trim_poly_g`      | `true`                               | Force polyG trimming (`-g`); false disables it (`-G`).                                       |
-| `--save_individual_fastp_reports` | `true`                       | Publish fastp JSON/HTML reports.                                                             |
-| `--publish_clean_reads`    | `true`                               | Publish QC'd reads.                                                                          |
-| `--sylph_profile`          | `true`                               | Run sylph profiling; other sylph options are in [taxo_profile](../taxo_profile/README.md).  |
-| `--qc_multiqc_report`      | `true`                               | Make one MultiQC report of bowtie2, fastp and sylph-tax results across all samples.          |
-| `--qc_report_name`         | `qc_report`                          | MultiQC report name (`<date>-<qc_report_name>.html`).                                        |
-| `--qc_multiqc_config`      | `qc/assets/multiqc_config.yaml`      | MultiQC config for the report (sample naming, section order).                                |
+| Parameter                         | Default                         | Description                                                                                                                                                                                                                                        |
+| --------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--preprocessing_qc`              | `true`                          | Run reads preprocessing (human read removal with Bowtie2 + reads quality trimming and filtering with fastp) and QC (fastp reads quality report + Sylph taxonomy profiling). When false, reads pass through unchanged and the QC outputs are empty. |
+| `--host_removal`                  | `auto`                          | `auto` (all but reads pulled from Sanger iRODS), `all` or `none`.                                                                                                                                                                                  |
+| `--host_bowtie2_index`            | NPG T2T-CHM13v2.0               | bowtie2 index of the human reference genome.                                                                                                                                                                                                       |
+| `--fastp_options`                 | see `qc.config`                 | Options passed to fastp.                                                                                                                                                                                                                           |
+| `--fastp_trim_poly_g`             | `true`                          | Force polyG trimming (`-g`); false disables it (`-G`).                                                                                                                                                                                             |
+| `--save_individual_fastp_reports` | `true`                          | Publish fastp JSON/HTML reports.                                                                                                                                                                                                                   |
+| `--publish_clean_reads`           | `true`                          | Publish QC'd reads.                                                                                                                                                                                                                                |
+| `--sylph_profile`                 | `true`                          | Run sylph profiling; other sylph options are in [taxo_profile](../taxo_profile/README.md).                                                                                                                                                         |
+| `--qc_multiqc_report`             | `true`                          | Make one MultiQC report of bowtie2, fastp and sylph-tax results across all samples.                                                                                                                                                                |
+| `--qc_report_name`                | `qc_report`                     | MultiQC report name (`<date>-<qc_report_name>.html`).                                                                                                                                                                                              |
+| `--qc_multiqc_config`             | `qc/assets/multiqc_config.yaml` | MultiQC config for the report (sample naming, section order).                                                                                                                                                                                      |
 
 ## Containers
 
-| Software  | Version | Container                                          |
-| --------- | ------- | -------------------------------------------------- |
-| bowtie2 (NPG P4) | 2.5.4 | `ghcr.io/wtsi-npg/p4:0.48.5`                  |
-| fastp     | 0.23.4  | `quay.io/biocontainers/fastp:0.23.4--hadf994f_2`    |
+| Software         | Version | Container                                        |
+| ---------------- | ------- | ------------------------------------------------ |
+| bowtie2 (NPG P4) | 2.5.4   | `ghcr.io/wtsi-npg/p4:0.48.5`                     |
+| fastp            | 0.23.4  | `quay.io/biocontainers/fastp:0.23.4--hadf994f_2` |
