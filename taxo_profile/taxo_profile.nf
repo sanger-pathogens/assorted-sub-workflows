@@ -64,7 +64,7 @@ workflow TAXO_PROFILE {
         | map { meta, file -> file.toString() }   
         | collectFile(name: 'sylph_profiles.txt', newLine: true)
         | set{ diversity_in }
-        
+
         CALC_DIVERSITY(diversity_in)      
         ch_diversity = CALC_DIVERSITY.out.diversity
     }
@@ -74,6 +74,7 @@ workflow TAXO_PROFILE {
     sylphtax_mpa_report
     ch_kraken2_style_bracken_reports
     ch_mpa_abundance_reports
+    ch_diversity
     
 }
 
