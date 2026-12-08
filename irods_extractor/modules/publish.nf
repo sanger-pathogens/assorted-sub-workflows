@@ -4,10 +4,10 @@ process PUBLISH_FASTQ {
     label 'mem_1'
     label 'time_12'
 
-    publishDir path: { if ("${params.save_method}" == "nested") "${params.outdir}/${meta.ID}/${params.raw_reads_prefix}fastqs/" else "${params.outdir}/${params.raw_reads_prefix}fastqs/" }, enabled: params.save_fastqs, mode: 'copy', overwrite: true, pattern: "${final_name}"
+    publishDir path: { if ("${params.save_method}" == "nested") "${params.outdir}/${meta.ID}/${params.raw_reads_output_dir}/" else "${params.outdir}/${params.raw_reads_output_dir}/" }, enabled: params.save_fastqs, mode: 'copy', overwrite: true, pattern: "${final_name}"
 
     input:
-    val(meta)
+    tuple val(meta), path(reads_dir)
 
     output:
     tuple val(meta), path(final_name), emit: path_channel
@@ -15,7 +15,7 @@ process PUBLISH_FASTQ {
     script:
     final_name="${meta.ID}.fastq.gz"
     """
-    cat ${meta.local_path}/*fastq.gz > ${final_name}
+    cat ${reads_dir}/*fastq.gz > ${final_name}
     """
 }
 
@@ -27,16 +27,16 @@ process PUBLISH_UNBASECALLED {
     label 'time_12'
 
     // Only nested publishing for unbasecalled squiggles
-    publishDir path: "${params.outdir}/${params.raw_reads_prefix}unbasecalled/${meta.ID}/", mode: 'copy', overwrite: true
+    publishDir path: "${params.outdir}/raw_unbasecalled/${meta.ID}/", mode: 'copy', overwrite: true
 
     input:
-    val(meta)
+    tuple val(meta), path(unbasecalled_dir)
 
     output:
     tuple val(meta), path("*.{pod5,fast5}"), emit: path_channel
 
     script:
     """
-    ln -s ${meta.local_path}/*.{pod5,fast5} .
+    ln -s \$(readlink -f ${unbasecalled_dir})/*.{pod5,fast5} .
     """
 }

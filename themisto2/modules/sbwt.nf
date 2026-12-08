@@ -2,8 +2,8 @@ include { species_outdir; index_outdir } from './publish_paths.nf'
 
 process SBWT_BUILD {
     tag "${meta.ID}"
-    label 'cpu_32'
-    label 'mem_64'
+    label "cpu_${params.cpu_sbwt}"
+    label "mem_${params.mem_sbwt}"
     label 'time_queue_from_normal'
 
     if (!params.temp_dir || params.temp_dir.startsWith("/tmp")) {
@@ -11,7 +11,7 @@ process SBWT_BUILD {
     }
     scratch true
 
-    container "/data/pam/installs/packages/sbwt-rs-cli/bug_fix_setdiff_commit_f93d92_2026.08.04.13.38.59/sbwt-rs-cli-0.4.2-f93d92c/image/sbwt-rs-cli_bug_fix_setdiff_commit_f93d92_2026.08.04.13.38.59.sif"
+    container 'quay.io/sangerpathogens/sbwt-rs-cli:0.2.0-25f33b7'
 
     publishDir mode: 'copy', path: "${index_outdir(meta, 'sbwt/build')}", enabled: params.publish_intermediate
 
@@ -22,10 +22,15 @@ process SBWT_BUILD {
     tuple val(meta), path(sbwt_index), path(lcs_index), emit: index
 
     script:
-    sbwt_index   = "unitigs-k${params.colour_index_kmer_size}.sbwt"
-    lcs_index    = "unitigs-k${params.colour_index_kmer_size}.lcs"
+    sbwt_index   = "unitigs-k${params.color_index_kmer_size}.sbwt"
+    lcs_index    = "unitigs-k${params.color_index_kmer_size}.lcs"
+
     def temp_dir = params.temp_dir ? "${params.temp_dir}/sbwt/${meta.ID}" : "sbwt_temp"
-    def mem_gb = Math.floor(task.memory.toGiga() * 0.95) as int
+
+    // Provide memory target 10% lower than LSF job suggested by Jarno
+    def mem_gb = (task.memory.toGiga() * 0.9).toInteger()
+
+    // -l is required for the .lcs output declared above (else "Missing output file(s)").
     """
     mkdir -p ${temp_dir}
     sbwt build \\

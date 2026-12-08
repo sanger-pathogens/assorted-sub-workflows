@@ -2,8 +2,8 @@ include { species_outdir; index_outdir } from './publish_paths.nf'
 
 process THEMISTO2_BUILD {
     tag "${meta.ID}"
-    label 'cpu_32'
-    label 'mem_16'
+    label "cpu_${params.cpu_themisto2_build}"
+    label "mem_${params.mem_themisto2_build}"
     label 'time_queue_from_normal'
 
     if (!params.temp_dir || params.temp_dir.startsWith("/tmp")) {
@@ -11,7 +11,7 @@ process THEMISTO2_BUILD {
     }
     scratch true
 
-    container "quay.io/sangerpathogens/themisto2:0.0.1"
+    container "quay.io/sangerpathogens/themisto2:0.1.0-ffb98e6-c1"
 
     // Final output: results/<species>/index/species_index.thm2, or <group>_marker_index.thm2
     // for a group's candidate index.
@@ -25,8 +25,8 @@ process THEMISTO2_BUILD {
     tuple val(meta), path(index_thm2), emit: index
 
     script:
-    index_thm2 = "index.thm2"
-    index_build_params = "--file-colors ${file_colours_input} -o ${index_thm2} -s ${sbwt_index} -l ${lcs_index} -k ${params.colour_index_kmer_size} -t ${task.cpus}"
+    index_thm2 = "${meta.ID}.thm2"
+    index_build_params = "--file-colors ${file_colors_input} -o ${index_thm2} -s ${sbwt_index} -l ${lcs_index} -k ${params.color_index_kmer_size} -t ${task.cpus}"
 
     if (params.temp_dir) {
         temp_storage_location = "${params.temp_dir}/themisto2/${meta.ID}"
@@ -50,7 +50,7 @@ process THEMISTO2_STATS {
     label 'time_30m'
     label 'mem_16'
 
-    container "quay.io/sangerpathogens/themisto2:0.0.1"
+    container "quay.io/sangerpathogens/themisto2:0.1.0-ffb98e6-c1"
 
     // stats.txt feeds CHECKPOINT_THEMISTO; the index itself is only passed on, not published.
     publishDir mode: 'copy', path: "${index_outdir(meta, 'themisto2/stats')}", pattern: 'stats.txt', enabled: params.publish_intermediate
@@ -74,7 +74,7 @@ process THEMISTO2_EXPORT {
     label 'mem_16'
     label 'time_queue_from_normal'
 
-    container "quay.io/sangerpathogens/themisto2:0.0.1"
+    container "quay.io/sangerpathogens/themisto2:0.1.0-ffb98e6-c1"
 
     publishDir mode: 'copy', path: "${index_outdir(meta, 'themisto2/export')}", enabled: params.publish_intermediate
 

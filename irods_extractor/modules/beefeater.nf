@@ -1,5 +1,5 @@
 def translateKey(in_key) {
-    switch(in_key){ 
+    switch(in_key){
         case 'studyid':
         return 'study_id'
 
@@ -33,35 +33,30 @@ def generate_query(params) {
 }
 
 
-process BEEFEATER {
+process BEEFEATER_SEARCH {
     label 'cpu_1'
     label 'mem_2'
     label 'time_12'
 
-    container 'quay.io/sangerpathogens/beefeater:v1.1.0'
+    container 'quay.io/sangerpathogens/beefeater:v1.3.0'
 
     output:
-    path("*output.csv"), emit: csv_ch //this is a json but the output file name is messed up to fix
+    path("*_output_*.json"), emit: json_ch // one file per platform, e.g. <date>_output_ILLUMINA.json
 
     script:
     // Get the absolute path to the output directory
     pwd = file(System.getenv("PWD"))
     outDirAbsPath = pwd.resolve(params.outdir).normalize().toString()
 
-    // If any preprocessing steps result in publishing _preprecessed.fastq.gz files then directory passed
-    def preprocessing_params = [params.run_trimmomatic, params.run_trf, params.run_bmtagger]
-    if (preprocessing_params.any { it == true } && params.prevent_redownloads_choice == "preprocessed") {
-        final_directory = "preprocessing/"} else {
-        final_directory = "${params.raw_reads_prefix}fastqs/"}
     // If the directory is nested feed the top level out dir to beefeater, if preprocessing and flat then point to preprocessing
-    def dir_structure = ("${params.save_method}" == "nested") ? "${outDirAbsPath}" : "${outDirAbsPath}/${final_directory}"
+    def dir_structure = ("${params.save_method}" == "nested") ? "${outDirAbsPath}" : "${outDirAbsPath}/${params.preexisting_output_dir}"
 
     // Options required for preventing the redownload of Illumina reads
     def illumina_read_output_directory = params.prevent_redownloads ? "--illumina_read_output_directory ${dir_structure}" : ""
-    def illumina_publish_output = "--illumina_publish_output ${final_directory}"
+    def illumina_publish_output = "--illumina_publish_output ${params.preexisting_output_dir}"
     def illumina_id_suffix = "--illumina_id_suffix ${params.existing_output_id_suffix}"
     def illumina_output_extension = "--illumina_output_extension ${params.existing_output_extension}"
-    def illumina_publish_structure = ("${params.save_method}" == "nested") ? "--illumina_publish_structure nested" : "--illumina_publish_structure flat"
+    def illumina_publish_structure = "--illumina_publish_structure ${params.save_method}"
     prevent_redownload_opts = params.prevent_redownloads ? "${illumina_read_output_directory} ${illumina_publish_output} ${illumina_id_suffix} ${illumina_output_extension} ${illumina_publish_structure}" : ""
 
     // Options required for the download of ONT reads
@@ -75,6 +70,7 @@ process BEEFEATER {
     }
 
     def query    = generate_query(params)
+
     def manifest = ""
     if (params.manifest_of_lanes) {
         def orig_manifest  = file(params.manifest_of_lanes)
@@ -84,18 +80,45 @@ process BEEFEATER {
         translated_csv.text = ([new_header] + lines.drop(1)).join('\n') + '\n'
         manifest = "--manifest ${translated_csv}"
     }
-    // def manifest = params.manifest_of_lanes ? "--manifest ${params.manifest_of_lanes}" : ""
-    def search   = params.search ? "" : "--get"
     def service_user = params.service_user ? "-su " : ""
     """
     beefeater search \\
         --file_format json \\
+        --pool_size ${params.irods_search_pool_size} \\
         ${service_user} \\
         ${query} \\
         ${manifest} \\
-        ${search} \\
         ${prevent_redownload_opts} \\
         ${ont_options}
-        
+
+    """
+}
+
+
+process BEEFEATER_GET {
+    tag "${batch_json.baseName}"
+    label 'cpu_1'
+    label 'mem_2'
+    label 'time_queue_from_normal'
+    maxForks params.irods_max_concurrent_gets
+
+    container 'quay.io/sangerpathogens/beefeater:v1.3.0'
+
+    input:
+    path(batch_json)
+
+    output:
+    tuple path("downloaded_*.json"), path("results/*"), emit: downloaded
+
+    script:
+    def service_user = params.service_user ? "-su " : ""
+    """
+    beefeater -v get \\
+        --input ${batch_json} \\
+        --file_format json \\
+        --output_file downloaded.json \\
+        --get_directory results \\
+        --pool_size ${params.irods_pool_size} \\
+        ${service_user}
     """
 }

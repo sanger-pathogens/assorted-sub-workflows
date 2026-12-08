@@ -2,8 +2,8 @@ include { species_outdir; index_outdir } from './publish_paths.nf'
 
 process GGCAT {
     tag "${meta.ID}"
-    label 'cpu_32'
-    label 'mem_64'
+    label "cpu_${params.cpu_ggcat}"
+    label "mem_${params.mem_ggcat}"
     label 'time_queue_from_normal'
 
     if (!params.temp_dir || params.temp_dir.startsWith("/tmp")) {
@@ -23,20 +23,21 @@ process GGCAT {
 
     script:
     def temp_dir = params.temp_dir ? "${params.temp_dir}/ggcat/${meta.ID}" : "ggcat_temp"
-    unitigs_fna = "unitigs-k${params.colour_index_kmer_size}.fna"
-    def mem_gb = Math.floor(task.memory.toGiga() * 0.95) as int
+    unitigs_fna = "unitigs-k${params.color_index_kmer_size}.fna"
+    // Provide memory target 10% lower than LSF job suggested by Jarno
+    def mem_gb = (task.memory.toGiga() * 0.9).toInteger()
     def links_flag = meta.stage == 'candidate' ? '-e' : ''
     """
     mkdir -p ${temp_dir}
     ggcat build \\
-        -l ${file_colours_input} \\
-        -o ${unitigs_fna} \\
-        -s 1 \\
-        -k ${params.colour_index_kmer_size} \\
-        -t ${temp_dir} \\
-        -j ${task.cpus} \\
-        -m ${mem_gb} \\
-        -p \\
+        --input-lists ${file_colors_input} \\
+        --output-file ${unitigs_fna} \\
+        --min-multiplicity 1 \\
+        --kmer-length ${params.color_index_kmer_size} \\
+        --temp-dir ${temp_dir} \\
+        --threads-count ${task.cpus} \\
+        --memory ${mem_gb} \\
+        --prefer-memory \\
         ${links_flag}
     """
 }
