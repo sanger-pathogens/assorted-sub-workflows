@@ -2,8 +2,8 @@
 """
 Build Themisto2's ``--file-colors`` input to colour an index by groups of assemblies.
 
-Reads one metadata table (one row per genome) and writes, into --output_dir,
-three files prefixed with a user-supplied name (--output_prefix):
+Reads one metadata table (one row per genome) and writes, into --output-dir,
+three files prefixed with a user-supplied name (--output-prefix):
 
   <prefix>_file_colours_input.txt  assembly paths, one per line, grouped by label
   <prefix>_label_mapping.tsv       Sample_ID -> label, in index (colour-ID) order
@@ -89,7 +89,7 @@ def parse_args():
     p = argparse.ArgumentParser(description="Build Themisto2 file-colours input from a metadata table.")
     p.add_argument("--metadata", required=True, type=Path, help="Path to the metadata CSV.")
     p.add_argument(
-        "--output_prefix",
+        "--output-prefix",
         required=True,
         type=str,
         help="Output filename prefix ",
@@ -129,7 +129,7 @@ def parse_args():
         type=str,
         help="Suffix appended to Sample_ID to form the assembly filename (default: .contigs.fasta).",
     )
-    p.add_argument("--output_dir", required=True, type=Path, help="Directory to write the output files into.")
+    p.add_argument("--output-dir", required=True, type=Path, help="Directory to write the output files into.")
     return p.parse_args()
 
 
