@@ -26,7 +26,7 @@ process SYLPH_PROFILE {
     label 'mem_32'
     label 'time_queue_from_normal'
 
-    publishDir params.outdir, saveAs: { filename -> "${filename - ~/_sylph_profile\.tsv$/}/sylph/${filename}" }, pattern: "*_sylph_profile.tsv", mode: 'copy', overwrite: true
+    publishDir params.outdir, saveAs: { filename -> "${filename - ~/_sylph_profile\.tsv$/}/sylph/${filename}" }, pattern: "*_sylph_profile.tsv", mode: 'copy', overwrite: true, enabled: params.save_individual_reports
 
     container 'quay.io/biocontainers/sylph:1.0.0--hb42e459_0'
 
@@ -44,7 +44,7 @@ process SYLPH_PROFILE {
         -o batch_${batch_index}.tsv ${sketches} ${params.sylph_db} \\
         ${params.sylph_profile_options}
 
-    # rows are grouped by sample (first column, the sketch name given by -S)
+    # rows are sorted by sample (first column, the sketch name given by -S)
     awk -F'\\t' 'NR==1 {header=\$0; next}
                 \$1 != sample {if (out) close(out); sample=\$1; out=sample"_sylph_profile.tsv"; print header > out}
                 {print > out}' batch_${batch_index}.tsv
@@ -73,8 +73,6 @@ process SYLPH_QUERY {
     """
 }
 
-// key is a sample meta for one sample's report, or a batch index for a batch report,
-// in which case sylph-tax writes one <sample>.sylphmpa per sample in the batch
 process SYLPHTAX_TAXPROF {
     tag "${key instanceof Map ? key.ID : "batch_${key}"}"
     label 'cpu_1'
@@ -85,6 +83,8 @@ process SYLPHTAX_TAXPROF {
 
     container 'quay.io/biocontainers/sylph-tax:1.9.2--pyhdfd78af_0'
 
+    // key is a sample meta for one sample's report, or a batch index for a batch report,
+    // in which case sylph-tax writes one <sample>.sylphmpa per sample in the batch
     input:
     tuple val(key), path(sylph_report), path(sylph_tax_metadata)
 

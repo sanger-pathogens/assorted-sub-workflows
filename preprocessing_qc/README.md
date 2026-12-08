@@ -43,14 +43,25 @@ includeConfig "./assorted-sub-workflows/preprocessing_qc/preprocessing_qc.config
     sylph/<ID>_sylph_profile.tsv        # sylph profile (no file if sylph found nothing)
     sylph/<ID>.sylphmpa                 # sylph-tax MetaPhlAn-style profile
   preprocessing_summary_stats/
-    fastp_statistics.tsv                # reads/bases before and after fastp, per sample
-    host_removal_statistics.tsv         # reads in, aligned to human and kept, per sample (if any ran)
+    fastp_statistics.csv                # the fastp_ meta fields, per sample
+    host_removal_statistics.csv         # reads in, aligned to human and kept, per sample (if any ran)
+  qc_pass_fail_summary/
+    sample_pass_fail_qc_summary.csv     # one row per sample: the QC fields below, NA where a step did not run
   multiqc/
     <date>-qc_report.html               # MultiQC report across all samples (if --qc_multiqc_report)
 ```
 
 Emits: `preprocessed_reads_ch` (`[meta, read_1, read_2]`, plus any non-Illumina items unchanged), `fastp_stats`,
-`host_removal_stats`, `sylph_report` and `sylphtax_mpa_report` (both `[meta, file]`), and `multiqc_report`.
+`host_removal_stats`, `sylph_report` and `sylphtax_mpa_report` (both `[meta, file]`), `multiqc_report` and `qc_summary`.
+
+Each QC step adds its results to the meta of `preprocessed_reads_ch`, so they are emitted only once sylph has
+finished for every sample:
+
+| Step           | Meta fields                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------------- |
+| Host removal   | `host_reads_in`, `host_reads_aligned_human`, `host_reads_kept`, `host_pct_removed` (if it ran)  |
+| fastp          | every field `fastp_qc()` in [modules/fastp.nf](modules/fastp.nf) returns, prefixed `fastp_`: read and base counts, Q30, GC, duplication, filtered reads, and PASS/WARN/FAIL grades `fastp_read{1,2}_per_base_quality`, `fastp_read{1,2}_per_seq_quality`, `fastp_read{1,2}_per_base_N` |
+| sylph          | `sylph_taxonomy`: PASS/FAIL against `--genus_abundance_threshold` and `--species_abundance_threshold`, NA if sylph gave no profile |
 
 ## Parameters
 

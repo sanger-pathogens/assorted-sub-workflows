@@ -1,10 +1,20 @@
 #!/usr/bin/env nextflow
 include { BOWTIE2_HOST_REMOVAL } from './modules/host_removal.nf'
 include { FASTP
-          COLLATE_FASTP_STATS  } from './modules/fastp.nf'
+          fastp_qc             } from './modules/fastp.nf'
 include { TAXO_PROFILE         } from '../taxo_profile/taxo_profile.nf'
 include { PASS_OR_FAIL_SYLPH   } from './modules/pass_or_fail.nf'
 include { MULTIQC              } from '../reporting/modules/multiqc.nf'
+
+// a CSV header line and one row of the sample's meta values (NA where missing), for collectFile(keepHeader: true, skip: 1)
+def csv_lines(meta, columns) {
+    def values = columns.collect { column -> meta[column] == null ? "NA" : meta[column] }
+    ([ "sample_id" ] + columns).join(",") + "\n" + ([ meta.ID ] + values).join(",") + "\n"
+}
+
+def fastp_columns(meta) {
+    meta.keySet().findAll { column -> column.startsWith("fastp_") } as List
+}
 
 //switch is banned :(
 def needs_host_removal(meta) {
@@ -81,52 +91,50 @@ workflow QC_ILLUMINA {
         BOWTIE2_HOST_REMOVAL(reads_by_host_removal_ch.host_removal)
 
         BOWTIE2_HOST_REMOVAL.out.stats
-        | collectFile(name: "host_removal_statistics.tsv", keepHeader: true, skip: 1, sort: true, storeDir: "${params.outdir}/preprocessing_summary_stats")
+        | collectFile(name: "host_removal_statistics.csv", keepHeader: true, skip: 1, sort: true, storeDir: "${params.outdir}/preprocessing_summary_stats")
         | set { host_removal_stats }
 
+        // add the host removal counts to the meta as host_reads_in, host_reads_aligned_human, host_reads_kept, host_pct_removed
         BOWTIE2_HOST_REMOVAL.out.reads
+        | map { meta, read_1, read_2, stats ->
+            def counts = stats.splitCsv(header: true)[0].findAll { column, value -> column != "sample_id" }
+            [ meta + counts.collectEntries { column, value -> [ "host_${column}".toString(), value ] }, read_1, read_2 ]
+        }
         | mix(reads_by_host_removal_ch.no_host_removal)
         | FASTP
 
-        COLLATE_FASTP_STATS(FASTP.out.json.collect())
-        fastp_stats = COLLATE_FASTP_STATS.out.fastp_stats
+        FASTP.out.reads
+        | map { meta, read_1, read_2, fastp_json ->
+            [ meta + fastp_qc(fastp_json).collectEntries { column, value -> [ "fastp_${column}".toString(), value ] }, read_1, read_2 ]
+        }
+        | set { fastp_reads_ch }
 
-        preprocessed_reads_ch = FASTP.out.reads
-
-        // one item per sample: [sample_id, [6 fastp grades]]
-        // grades are kept as a single list so a join with remainder pads them with one null, not misaligned columns
-        def n_fastp_grades = 6
-        COLLATE_FASTP_STATS.out.fastp_fail_pass
-        | splitCsv(header: true, sep: '\t')
-        | map { row -> [row.sample_id, row.values().drop(1)] }
-        | set { pass_fail_fastp_ch }
+        fastp_reads_ch
+        | map { meta, read_1, read_2 -> csv_lines(meta, fastp_columns(meta)) }
+        | collectFile(name: "fastp_statistics.csv", keepHeader: true, skip: 1, sort: true,
+                      storeDir: "${params.outdir}/preprocessing_summary_stats")
+        | set { fastp_stats }
 
         if (params.sylph_profile) {
-
-            TAXO_PROFILE(preprocessed_reads_ch)
+            TAXO_PROFILE(fastp_reads_ch)
             sylph_report = TAXO_PROFILE.out.sylph_report
             sylphtax_mpa_report = TAXO_PROFILE.out.sylphtax_mpa_report
-            
+
             PASS_OR_FAIL_SYLPH(sylphtax_mpa_report)
 
-            pass_fail_sylph_ch = PASS_OR_FAIL_SYLPH.out.pass_or_fail.map { meta, pass_fail -> [meta.ID, pass_fail] }
-
-            // [sample_id, 6 fastp grades, sylph grade]; NA where a sample is missing from either side
-            pass_fail_channel = pass_fail_fastp_ch
-            | join(pass_fail_sylph_ch, remainder: true)
-            | map { id, fastp_grades, sylph_grade ->
-                [id] + (fastp_grades ?: ["NA"] * n_fastp_grades) + [sylph_grade ?: "NA"]
-            }
+            // add the sylph grade to the meta, joining on the sample ID; NA where sylph gave none (e.g. a sample with no reads)
+            fastp_reads_ch
+            | map { meta, read_1, read_2 -> [ meta.ID, meta, read_1, read_2 ] }
+            | join(PASS_OR_FAIL_SYLPH.out.pass_or_fail.map { meta, grade -> [ meta.ID, grade ] }, remainder: true)
+            | map { id, meta, read_1, read_2, grade -> [ meta + [ sylph_taxonomy: grade ?: "NA" ], read_1, read_2 ] }
+            | set { preprocessed_reads_ch }
         } else {
-
             sylph_report = Channel.empty()
             sylphtax_mpa_report = Channel.empty()
-            pass_fail_channel = pass_fail_fastp_ch.map { id, fastp_grades -> [id] + fastp_grades }
-        
+            preprocessed_reads_ch = fastp_reads_ch
         }
 
         if (params.qc_multiqc_report) {
-            // one report across all samples: bowtie2 human alignment, fastp trimming and sylph-tax profiles
             BOWTIE2_HOST_REMOVAL.out.log
             | mix(FASTP.out.json)
             | mix(sylphtax_mpa_report.map { meta, report -> report })
@@ -139,20 +147,11 @@ workflow QC_ILLUMINA {
             multiqc_report = Channel.empty()
         }
 
-        // one row per sample; NA where a sample has no sylph grade or sylph is off
-        def qc_summary_header = ["sample_id",
-            "read1_per_base_quality", "read1_per_seq_quality", "read1_per_base_N",
-            "read2_per_base_quality", "read2_per_seq_quality", "read2_per_base_N",
-            "sylph_taxonomy"]
-        pass_fail_channel
-        | map { row ->
-            def cols = row.collect { value -> value == null ? "NA" : value }
-            cols += ["NA"] * (qc_summary_header.size() - cols.size())
-            cols.join("\t") + "\n"
-        }
-        | collectFile(name: "sample_pass_fail_qc_summary.tsv",
-                      seed: qc_summary_header.join("\t") + "\n",
-                      sort: true,
+        // one row per sample from its meta; NA where a step did not run for it
+        def host_columns = [ "host_reads_in", "host_reads_aligned_human", "host_reads_kept", "host_pct_removed" ]
+        preprocessed_reads_ch
+        | map { meta, read_1, read_2 -> csv_lines(meta, host_columns + fastp_columns(meta) + [ "sylph_taxonomy" ]) }
+        | collectFile(name: "sample_pass_fail_qc_summary.csv", keepHeader: true, skip: 1, sort: true,
                       storeDir: "${params.outdir}/qc_pass_fail_summary")
         | set { qc_summary }
 

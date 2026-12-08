@@ -10,8 +10,8 @@ process BOWTIE2_HOST_REMOVAL {
     tuple val(meta), path(read_1), path(read_2)
 
     output:
-    tuple val(meta), path("${meta.ID}_hostfree_1.fastq.gz"), path("${meta.ID}_hostfree_2.fastq.gz"), emit: reads
-    path("${meta.ID}_host_removal_stats.tsv"), emit: stats
+    tuple val(meta), path("${meta.ID}_hostfree_1.fastq.gz"), path("${meta.ID}_hostfree_2.fastq.gz"), path("${meta.ID}_host_removal_stats.csv"), emit: reads
+    path("${meta.ID}_host_removal_stats.csv"), emit: stats
     path("${meta.ID}.bowtie2.log"), emit: log
 
     script:
@@ -27,9 +27,9 @@ process BOWTIE2_HOST_REMOVAL {
     cat ${meta.ID}.bowtie2.log >&2
 
     reads_in=\$(head -1 ${meta.ID}.bowtie2.log | awk '{print \$1}')
-    aligned=\$(grep -E 'aligned (exactly 1 time|>1 times)' ${meta.ID}.bowtie2.log | awk '{s+=\$1} END{print s+0}')
+    aligned=\$(awk '/aligned (exactly 1 time|>1 times)/ {s+=\$1} END{print s+0}' ${meta.ID}.bowtie2.log)
     kept=\$(( \$(zcat ${meta.ID}_hostfree_1.fastq.gz | wc -l) / 4 * 2 ))
-    printf "sample_id\\treads_in\\treads_aligned_human\\treads_kept\\tpct_removed\\n%s\\t%s\\t%s\\t%s\\t%s\\n" ${meta.ID} \$reads_in \$aligned \$kept \\
-        \$(awk -v i=\$reads_in -v k=\$kept 'BEGIN{printf "%.4f", i ? 100*(i-k)/i : 0}') > ${meta.ID}_host_removal_stats.tsv
+    printf "sample_id,reads_in,reads_aligned_human,reads_kept,pct_removed\\n%s,%s,%s,%s,%s\\n" ${meta.ID} \$reads_in \$aligned \$kept \\
+        \$(awk -v i=\$reads_in -v k=\$kept 'BEGIN{printf "%.4f", i ? 100*(i-k)/i : 0}') > ${meta.ID}_host_removal_stats.csv
     """
 }
