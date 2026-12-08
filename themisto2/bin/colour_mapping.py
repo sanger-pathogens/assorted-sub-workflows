@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Build Themisto2's ``--file-colors`` input for a species-wide colour index.
+Build Themisto2's ``--file-colors`` input to colour an index by groups of assemblies.
 
 Reads one metadata table (one row per genome) and writes, into --output_dir,
-three files prefixed with the species name (--species-name):
+three files prefixed with a user-supplied name (--output_prefix):
 
-  <species>_file_colours_input.txt  assembly paths, one per line, grouped by label
-  <species>_label_mapping.tsv      Sample_ID -> label, in index (colour-ID) order
-  <species>_stats.json             summary counts, incl. assemblies per group
+  <prefix>_file_colours_input.txt  assembly paths, one per line, grouped by label
+  <prefix>_label_mapping.tsv       Sample_ID -> label, in index (colour-ID) order
+  <prefix>_stats.json              summary counts, incl. assemblies per group
 
 Every cell is read as text, so labels keep exactly the text in the file ("3"
 never becomes "3.0"). Headers and the sample/label columns are stripped of
@@ -27,7 +27,7 @@ surrounding whitespace. Each label then goes through these rules, in order:
 Every change is listed in stats.json (label_changes) and summarised on stderr.
 
 Genomes whose label is "unclassified" -- a missing value or a label that reads
-"unclassified" -- are listed, with the reason, in <species>_dropped.tsv.
+"unclassified" -- are listed, with the reason, in <prefix>_dropped.tsv.
 By default (--unclassified drop) they're left out of the index, so markers are
 never checked against them. With --unclassified keep, they're kept in the index
 as their own "unclassified" group instead. Either way, an assembly with no
@@ -89,10 +89,10 @@ def parse_args():
     p = argparse.ArgumentParser(description="Build Themisto2 file-colours input from a metadata table.")
     p.add_argument("--metadata", required=True, type=Path, help="Path to the metadata CSV.")
     p.add_argument(
-        "--species-name",
+        "--output_prefix",
         required=True,
         type=str,
-        help="Species identifier (from the manifest); used as the output filename prefix.",
+        help="Output filename prefix ",
     )
     p.add_argument(
         "--sample-col",
@@ -116,7 +116,7 @@ def parse_args():
         choices=("keep", "drop"),
         default="drop",
         type=str,
-        help="drop (default): ignore genomes that have a missing value for their --group-label column and list them in <species>_dropped.tsv. "
+        help="drop (default): ignore genomes that have a missing value for their --group-label column and list them in <prefix>_dropped.tsv. "
         "keep: keep these genomes as a group.",
     )
 
@@ -201,7 +201,7 @@ def strip_suffix(basename: str, suffix: str) -> str:
 
 def main():
     args = parse_args()
-    prefix = args.species_name
+    prefix = args.output_prefix
 
     sample_col, group_label = args.sample_col.strip(), args.group_label.strip()
     # All text, no pandas NA guessing: labels are exactly what's in the file.
@@ -337,7 +337,7 @@ def main():
     label_changes.sort(key=lambda r: (-r["genomes"], r["raw_label"]))
 
     stats = {
-        "species": prefix,
+        "output_prefix": prefix,
         "group_label_column": group_label,
         "assemblies_total": len(written) + n_unmatched + len(dropped),
         "assemblies_written": len(written),
@@ -354,7 +354,7 @@ def main():
             "Genome counts first, then how group labels were cleaned. 'unclassified' genomes are "
             "metadata rows whose label was blank, a missing value or read 'unclassified'. With "
             "--unclassified drop (the default) they're left out of the index, counted in "
-            "assemblies_dropped and listed in <species>_dropped.tsv; with "
+            "assemblies_dropped and listed in <prefix>_dropped.tsv; with "
             "--unclassified keep they're kept as their own 'unclassified' group instead. Assembly "
             "files with no metadata row at all are always left out of the index the same way, "
             "regardless of --unclassified. assemblies_dropped_fasta_not_found are metadata rows "
