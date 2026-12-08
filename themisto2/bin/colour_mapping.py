@@ -9,9 +9,7 @@ three files prefixed with a user-supplied name (--output-prefix):
   <prefix>_label_mapping.tsv       Sample_ID -> label, in index (colour-ID) order
   <prefix>_stats.json              summary counts, incl. assemblies per group
 
-Every cell is read as text, so labels keep exactly the text in the file ("3"
-never becomes "3.0"). Headers and the sample/label columns are stripped of
-surrounding whitespace. Each label then goes through these rules, in order:
+Each label in --group-label column goes through these rules, in order:
 
   1. missing  empty, or one of MISSING_VALUES (case-insensitive) -> "unclassified".
   2. GPSC     only when --group-label is GPSC (any case): a label containing ";"
@@ -28,11 +26,10 @@ Every change is listed in stats.json (label_changes) and summarised on stderr.
 
 Genomes whose label is "unclassified" -- a missing value or a label that reads
 "unclassified" -- are listed, with the reason, in <prefix>_dropped.tsv.
-By default (--unclassified drop) they're left out of the index, so markers are
-never checked against them. With --unclassified keep, they're kept in the index
-as their own "unclassified" group instead. Either way, an assembly with no
-metadata row at all can't be identified, so it's always left out of the index.
-The run stops if nothing is left.
+By default (--unclassified drop) they're left out of the colour list.
+With --unclassified keep, they're kept under an "unclassified" colour.
+An assembly with no metadata row at all can't be identified, so it's always left
+out of the index.
 """
 
 from __future__ import annotations
@@ -49,8 +46,7 @@ import pandas as pd
 UNCLASSIFIED = "unclassified"
 MULTI_SEP = ";"
 
-# Group-label values treated as missing (-> UNCLASSIFIED), matched case-insensitively
-# after stripping whitespace. An empty label is always missing.
+# Group-label values treated as missing (unclassified)
 MISSING_VALUES = (
     "NA",
     "N/A",
@@ -285,8 +281,7 @@ def main():
 
     # What assemblies should be dropped?
     # Assemblies with no metadata row at all are always dropped.
-    # `--unclassified keep` puts UNCLASSIFIED genomes (a missing or literal "unclassified" label) into
-    # their own group, otherwise dropped.
+    # `--unclassified keep` puts unclassified genomes into their own group, otherwise dropped.
     no_metadata_row = all_rows["_reason"] == "no_metadata_row"
     known_unclassified = all_rows["_reason"].isin(("missing_value", "labelled_unclassified"))
     drop_mask = no_metadata_row if args.unclassified == "keep" else (no_metadata_row | known_unclassified)
@@ -351,14 +346,8 @@ def main():
         "label_changes": label_changes,
         "unclassified": args.unclassified,
         "note": (
-            "Genome counts first, then how group labels were cleaned. 'unclassified' genomes are "
-            "metadata rows whose label was blank, a missing value or read 'unclassified'. With "
-            "--unclassified drop (the default) they're left out of the index, counted in "
-            "assemblies_dropped and listed in <prefix>_dropped.tsv; with "
-            "--unclassified keep they're kept as their own 'unclassified' group instead. Assembly "
-            "files with no metadata row at all are always left out of the index the same way, "
-            "regardless of --unclassified. assemblies_dropped_fasta_not_found are metadata rows "
-            "whose assembly FASTA wasn't found."
+            "'unclassified' genomes are metadata rows whose label was blank, a missing value (e.g 'NA'), or literal 'unclassified' value."
+            "assemblies_dropped_fasta_not_found are metadata rows whose assembly FASTA wasn't found."
         ),
     }
     with open(out / f"{prefix}_stats.json", "w") as fh:
