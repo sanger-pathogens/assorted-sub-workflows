@@ -47,7 +47,7 @@ workflow METAWRAP_ASSEMBLE {
 
         if (params.assembly_model) {
             // sample_ID,...,prediction, one line per row of the table.
-            PREDICT( channel.fromPath ( predictor_csv, checkIfExists: true ) )
+            PREDICT( channel.fromPath ( predictor_csv_ch, checkIfExists: true ) )
 
             PREDICT.out.predictions
             .splitCsv ( header:true, sep:',', strip:true )
