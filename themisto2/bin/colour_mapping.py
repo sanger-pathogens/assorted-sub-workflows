@@ -12,15 +12,6 @@ three files prefixed with a user-supplied name (--output-prefix):
 Each label in --group-label column goes through these rules, in order:
 
   1. missing  empty, or one of MISSING_VALUES (case-insensitive) -> "unclassified".
-  2. GPSC     only when --group-label is GPSC (any case): a label containing ";"
-              (GPS merge history, e.g. "1215;5" or "GPSC1215;GPSC5") becomes its
-              smallest number, keeping the label's GPSC prefix if it has one
-              ("GPSC1215;5" -> "GPSC5"). The one exception is 235 with 9, in any
-              order or prefix form, which is kept as its own group "235_9"
-              ("GPSC235_9" with the prefix): it's a mixture of GPSC9 and GPSC235,
-              but current evidence doesn't say to merge them. A ";" label with a
-              part that isn't a whole number stops the run, listing every bad label.
-              For any other --group-label, ";" labels are left as written.
 
 Every change is listed in stats.json (label_changes) and summarised on stderr.
 
@@ -44,7 +35,6 @@ from pathlib import Path
 import pandas as pd
 
 UNCLASSIFIED = "unclassified"
-MULTI_SEP = ";"
 
 # Group-label values treated as missing (unclassified)
 MISSING_VALUES = (
@@ -65,12 +55,6 @@ MISSING_VALUES = (
     "not provided",
 )
 MISSING_SET = {v.casefold() for v in MISSING_VALUES}
-
-# One part of a GPSC ";" label: an optional GPSC prefix and a whole number.
-GPSC_PART = re.compile(r"(?i)(gpsc)?(\d+)")
-# GPSC235;9 is a mixture of GPSC9 and GPSC235, but there's no evidence to merge the
-# two lineages, so it's kept as its own group instead of taking the smallest number.
-GPSC_UNMERGED = {9, 235}
 
 # Sanitisation applied when the assembly FASTA files were written to disk.
 _UNSAFE = re.compile(r"[^A-Za-z0-9._-]")
@@ -127,26 +111,6 @@ def parse_args():
     )
     p.add_argument("--output-dir", required=True, type=Path, help="Directory to write the output files into.")
     return p.parse_args()
-
-
-def resolve_label(raw: str, gpsc: bool) -> tuple[str, str | None]:
-    """(final label, rule that changed it: 'missing_value' | 'gpsc_multi' | None).
-
-    Raises ValueError for a GPSC ";" label whose parts aren't all whole numbers
-    (optionally GPSC-prefixed) -- never guess.
-    """
-    if raw == "" or raw.casefold() in MISSING_SET:
-        return UNCLASSIFIED, "missing_value"
-    if not (gpsc and MULTI_SEP in raw):
-        return raw, None
-    parts = [GPSC_PART.fullmatch(p.strip()) for p in raw.split(MULTI_SEP)]
-    if not all(parts):
-        raise ValueError(raw)
-    numbers = {int(m.group(2)) for m in parts}
-    prefix = parts[0].group(1) or ""
-    if numbers == GPSC_UNMERGED:
-        return f"{prefix}235_9", "gpsc_multi"
-    return f"{prefix}{min(numbers)}", "gpsc_multi"
 
 
 def load_assemblies(assembly_input: str) -> tuple[dict, list[str]]:
@@ -215,26 +179,18 @@ def main():
         metadata = metadata.drop_duplicates(subset=sample_col)
         print(f"warning: ignored {duplicates} row(s) with a duplicate {sample_col}", file=sys.stderr)
 
-    # Resolve each distinct raw label once.
-    gpsc = group_label.casefold() == "gpsc"
-    resolved, bad_multi = {}, []
-    for raw in metadata[group_label].unique():
-        try:
-            resolved[raw] = resolve_label(raw, gpsc)
-        except ValueError:
-            bad_multi.append(raw)
-    if bad_multi:
-        sys.exit(
-            f"Error: GPSC labels containing '{MULTI_SEP}' must be whole numbers (optionally GPSC-prefixed) "
-            f"in every part; these aren't: {', '.join(repr(b) for b in sorted(bad_multi))}. "
-            "Fix them in the metadata."
-        )
+    # Convert recognised missing values to unclassified label
+    missing_values = {}
     metadata["_raw_label"] = metadata[group_label]
-    metadata["_rule"] = metadata["_raw_label"].map(lambda r: resolved[r][1])
-    metadata[group_label] = metadata["_raw_label"].map(lambda r: resolved[r][0])
+
+    missing_labels = metadata[group_label].is_in(MISSING_SET)
+    metadata.loc[missing_labels, group_label] = UNCLASSIFIED
+    metadata.loc[missing_labels, "_rule"] = "missing_value"
+    
     # A label that already reads "unclassified" (any case) is unclassified too.
     labelled_uncl = metadata[group_label].str.casefold().eq(UNCLASSIFIED)
     metadata.loc[labelled_uncl, group_label] = UNCLASSIFIED
+
     blank_label = metadata["_rule"].eq("missing_value")
 
     # Match each metadata row to an assembly by normalised filename.
