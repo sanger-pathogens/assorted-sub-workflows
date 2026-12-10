@@ -51,7 +51,7 @@ workflow METAWRAP_ASSEMBLE {
 
             PREDICT.out.predictions
             .splitCsv ( header:true, sep:',', strip:true )
-            .map { row -> [ row.sample_ID, row.prediction ] }   // [ sample_ID, prediction ]
+            .map { row -> [ row.Sample_id, row.prediction ] }   // [ Sample_id, prediction ]
             .set { labels_ch }
 
             // Match each sample's prediction to its reads on meta.ID == sample_ID and add it to
