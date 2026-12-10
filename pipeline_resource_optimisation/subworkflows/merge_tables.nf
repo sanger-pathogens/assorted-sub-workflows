@@ -19,7 +19,7 @@ workflow JOIN_CSV {
     lines  = joined.map { row -> row.values().join(',') }
 
     csv = header.concat(lines)
-        .collectFile(name: out_name, newLine: true, sort: 'index')
+        .collectFile(name: out_name, newLine: true, sort: 'index', storeDir: "${params.outdir}/")
 
     emit:
     csv
