@@ -31,7 +31,7 @@ include { PREDICT                  } from  '../../pipeline_resource_optimisation
 workflow METAWRAP_ASSEMBLE {	
     take:
     reads_ch
-    predictor_csv_ch
+    predictor_csv
 
     main:
 
@@ -47,7 +47,7 @@ workflow METAWRAP_ASSEMBLE {
 
         if (params.assembly_model) {
             // sample_ID,...,prediction, one line per row of the table.
-            PREDICT( predictor_csv_ch )
+            PREDICT( predictor_csv )
 
             PREDICT.out.predictions
             .splitCsv ( header:true, sep:',', strip:true )
