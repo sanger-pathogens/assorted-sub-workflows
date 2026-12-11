@@ -42,12 +42,12 @@ workflow BUILD_COLOUR_INDEX {
         false
     }
     | map { meta, sbwt, result -> [meta, sbwt] }
-    | set { species_sbwt_checked }
+    | set { sbwt_checked }
 
     // Checkpoint only: both strands of every unitig (the index is built with -r).
-    SBWT_DUMP_UNITIGS(species_sbwt_checked)
+    SBWT_DUMP_UNITIGS(sbwt_checked)
 
-    species_sbwt_checked
+    sbwt_checked
     | join(SBWT_BUILD.out.index.map { meta, sbwt, lcs -> [meta, lcs] })
     | set { checked_index }
 
@@ -64,7 +64,7 @@ workflow BUILD_COLOUR_INDEX {
     | join(THEMISTO2_EXPORT.out.colour_sets)
     | join(THEMISTO2_EXPORT.out.metadata)
     | join(COLOUR_MAPPING.out.label_mapping)
-    | set { species_export }
+    | set { export }
 
     // Stage names and their order in the report live in checkpoint.nf (checkpoint_steps()).
     Channel.empty()
@@ -81,7 +81,7 @@ workflow BUILD_COLOUR_INDEX {
     CHECKPOINT_THEMISTO(themisto_checkpoint_inputs)
 
     emit:
-    sbwt_index      = checked_index
-    species_export  = species_export
-    checkpoints     = CHECKPOINT_FASTA.out.row.mix(CHECKPOINT_THEMISTO.out.row)
+    sbwt_index  = checked_index
+    export      = export
+    checkpoints = CHECKPOINT_FASTA.out.row.mix(CHECKPOINT_THEMISTO.out.row)
 }
