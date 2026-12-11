@@ -68,13 +68,13 @@ workflow BUILD_COLOUR_INDEX {
 
     // Stage names and their order in the report live in checkpoint.nf (checkpoint_steps()).
     Channel.empty()
-    | mix( COLOUR_MAPPING.out.file_colours.map          { meta, f -> [meta, 'species_colourfile', 'colourfile', f] } )
-    | mix( GGCAT.out.unitigs.map                { meta, f -> [meta, 'species_ggcat_unitigs', 'fasta', f] } )
-    | mix( SBWT_DUMP_UNITIGS.out.unitigs.map    { meta, f -> [meta, 'species_sbwt_unitigs', 'fasta', f] } )
-    | mix( THEMISTO2_EXPORT.out.unitigs.map     { meta, f -> [meta, 'species_export_unitigs', 'fasta', f] } )
+    | mix( COLOUR_MAPPING.out.file_colours.map  { meta, f -> [meta, 'colourfile', 'colourfile', f] } )
+    | mix( GGCAT.out.unitigs.map                { meta, f -> [meta, 'ggcat_unitigs', 'fasta', f] } )
+    | mix( SBWT_DUMP_UNITIGS.out.unitigs.map    { meta, f -> [meta, 'sbwt_unitigs', 'fasta', f] } )
+    | mix( THEMISTO2_EXPORT.out.unitigs.map     { meta, f -> [meta, 'export_unitigs', 'fasta', f] } )
     | set { fasta_checkpoint_inputs }
 
-    THEMISTO2_STATS.out.stats.map { meta, f -> [meta, 'species_themisto_index', f] }
+    THEMISTO2_STATS.out.stats.map { meta, f -> [meta, 'themisto_index', f] }
     | set { themisto_checkpoint_inputs }
 
     CHECKPOINT_FASTA(fasta_checkpoint_inputs)
