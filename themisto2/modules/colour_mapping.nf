@@ -31,7 +31,7 @@ process COLOUR_MAPPING {
     """
     ${moduleDir}/../bin/colour_mapping.py \\
         --metadata ${metadata} \\
-        --species-name ${meta.ID} \\
+        --output-prefix ${meta.ID} \\
         --sample-col ${params.sample_col} \\
         --group-label ${params.group_label} \\
         ${assembly_arg} \\
