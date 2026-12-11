@@ -9,6 +9,10 @@
                 "default": "/data/pam/software/sylph/gtdb-r226-c200-dbv1/gtdb-r226-c200-dbv1.syldb",
                 "help_text": "Path to sylph database."
             },
+            "sylph_query_mem":{
+                "default": "20",
+                "help_text": "Amount of memory (in GB) to allocate for sylph query process initial run (doubles upon retry)."
+            },
             "save_sylph_sketches":{
                 "default": "false",
                 "help_text": "Keep sylph sketches."

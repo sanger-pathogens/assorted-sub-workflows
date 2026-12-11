@@ -47,7 +47,7 @@ process SYLPH_PROFILE {
 process SYLPH_QUERY {
     tag "${meta.ID}"
     label 'cpu_2'
-    label 'mem_20'
+    label "mem_${params.sylph_query_mem}"
     label 'time_queue_from_small'
 
     publishDir "${params.outdir}/${meta.ID}/sylph/", pattern: "*.tsv", mode: 'copy', overwrite: true
