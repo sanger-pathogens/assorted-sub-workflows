@@ -41,11 +41,11 @@
     },
     "ATB cross-species check ": {
       "atb_index": {
-        "default": "/lustre/scratch124/pam/teams/team230/ja40/ATB-species/ATB-species.thm2",
+        "default": "/data/pam/software/themisto2/0.1.0/ATB-index/2026-10-26/ATB-species-k31.thm2",
         "help_text": "Themisto2 index of AllTheBacteria, one colour per species. Candidate markers are pseudoaligned against it to check they aren't found in other species. The default is the Sanger farm copy."
       },
       "atb_colour_names": {
-        "default": "/lustre/scratch124/pam/teams/team230/ja40/ATB-species/color_names.txt",
+        "default": "/data/pam/software/themisto2/0.1.0/ATB-index/2026-10-26/colour_names.tsv",
         "help_text": "Colour ID -> ATB species name for --atb_index. Must match that index."
       },
       "atb_min_within": {
