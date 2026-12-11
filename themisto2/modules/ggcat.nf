@@ -23,7 +23,7 @@ process GGCAT {
 
     script:
     def temp_dir = params.temp_dir ? "${params.temp_dir}/ggcat/${meta.ID}" : "ggcat_temp"
-    unitigs_fna = "unitigs-k${params.color_index_kmer_size}.fna"
+    unitigs_fna = "unitigs-k${params.colour_index_kmer_size}.fna"
     // Provide memory target 10% lower than LSF job suggested by Jarno
     def mem_gb = (task.memory.toGiga() * 0.9).toInteger()
     def links_flag = meta.stage == 'candidate' ? '-e' : ''
@@ -33,7 +33,7 @@ process GGCAT {
         --input-lists ${file_colors_input} \\
         --output-file ${unitigs_fna} \\
         --min-multiplicity 1 \\
-        --kmer-length ${params.color_index_kmer_size} \\
+        --kmer-length ${params.colour_index_kmer_size} \\
         --temp-dir ${temp_dir} \\
         --threads-count ${task.cpus} \\
         --memory ${mem_gb} \\

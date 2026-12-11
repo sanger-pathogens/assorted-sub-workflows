@@ -26,7 +26,7 @@ process THEMISTO2_BUILD {
 
     script:
     index_thm2 = "${meta.ID}.thm2"
-    index_build_params = "--file-colors ${file_colors_input} -o ${index_thm2} -s ${sbwt_index} -l ${lcs_index} -k ${params.color_index_kmer_size} -t ${task.cpus}"
+    index_build_params = "--file-colors ${file_colors_input} -o ${index_thm2} -s ${sbwt_index} -l ${lcs_index} -k ${params.colour_index_kmer_size} -t ${task.cpus}"
 
     if (params.temp_dir) {
         temp_storage_location = "${params.temp_dir}/themisto2/${meta.ID}"

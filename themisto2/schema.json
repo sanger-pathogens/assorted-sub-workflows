@@ -58,7 +58,7 @@
       }
     },
     "Index options": {
-      "color_index_kmer_size": {
+      "colour_index_kmer_size": {
         "default": "31",
         "help_text": "k-mer size used consistently across the GGCAT, SBWT and Themisto2 builds in this subworkflow. Must match the k-mer size of any existing index (e.g. background SBWT/ATB/GTDB) this output will later be compared or set-differenced against."
       }

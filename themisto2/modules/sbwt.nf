@@ -22,8 +22,8 @@ process SBWT_BUILD {
     tuple val(meta), path(sbwt_index), path(lcs_index), emit: index
 
     script:
-    sbwt_index   = "unitigs-k${params.color_index_kmer_size}.sbwt"
-    lcs_index    = "unitigs-k${params.color_index_kmer_size}.lcs"
+    sbwt_index   = "unitigs-k${params.colour_index_kmer_size}.sbwt"
+    lcs_index    = "unitigs-k${params.colour_index_kmer_size}.lcs"
 
     def temp_dir = params.temp_dir ? "${params.temp_dir}/sbwt/${meta.ID}" : "sbwt_temp"
 
