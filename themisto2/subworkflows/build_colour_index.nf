@@ -12,14 +12,12 @@ include { CHECKPOINT_FASTA;
 
 workflow BUILD_COLOUR_INDEX {
     take:
-    samples_ch
+    assembly_metadata  // [[ID: some_group], path(metadata_csv), path(assembly_list)]
 
     main:
     validate_parameters()
 
-    colour_mapping_input = samples_ch
-
-    COLOUR_MAPPING(colour_mapping_input)
+    COLOUR_MAPPING(assembly_metadata)
 
     GGCAT(COLOUR_MAPPING.out.file_colours)
 
