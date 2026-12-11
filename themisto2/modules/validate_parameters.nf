@@ -9,6 +9,13 @@ def validate_parameters() {
         log.error("No --sample_col specified. Please specify the metadata column holding the sample identifiers.")
         errors += 1
     }
+    if (!params.metadata) {
+        log.error("No value supplied to --metadata specified. Please specify a path to a CSV file containing metadata to use for index building.")
+        errors += 1
+    } else if (!file(params.metadata).isFile()) {
+        log.error("Value supplied to --metadata is not a file. Please specify a path to a CSV file containing metadata to use for index building.")
+        errors += 1
+    }
 
     if (errors > 0) {
         throw new Exception("${errors} error(s) detected in input parameters. See above for details.")
