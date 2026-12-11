@@ -100,7 +100,11 @@
     "Output options": {
       "publish_intermediate": {
         "default": "false",
-        "help_text": "Publish the per-stage intermediates (GGCAT unitigs, SBWT indexes and dumps, Themisto2 exports and stats). false = keep only the final outputs, including each species' checkpoint/pipeline_counts.tsv; flip on to inspect a run."
+        "help_text": "Publish the per-stage intermediates (GGCAT unitigs, SBWT indexes and dumps, Themisto2 exports and stats [if checkpointing]). false = keep only the final outputs, including each species' checkpoint/pipeline_counts.tsv; flip on to inspect a run."
+      },
+      "checkpoint": {
+        "default": "false",
+        "help_text": "Run checkpointing to view stats on the number of unitigs indexed (along with other stats)."
       }
     }
   }

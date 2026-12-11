@@ -44,9 +44,6 @@ workflow BUILD_COLOUR_INDEX {
     | map { meta, sbwt, result -> [meta, sbwt] }
     | set { sbwt_checked }
 
-    // Checkpoint only: both strands of every unitig (the index is built with -r).
-    SBWT_DUMP_UNITIGS(sbwt_checked)
-
     sbwt_checked
     | join(SBWT_BUILD.out.index.map { meta, sbwt, lcs -> [meta, lcs] })
     | set { checked_index }
@@ -56,32 +53,47 @@ workflow BUILD_COLOUR_INDEX {
     | set { themisto_build_input }
 
     THEMISTO2_BUILD(themisto_build_input)
-    THEMISTO2_STATS(THEMISTO2_BUILD.out.index)
 
-    THEMISTO2_EXPORT(THEMISTO2_STATS.out.index)
+    if (params.checkpoint) {
+        // Checkpoint only: both strands of every unitig (the index is built with -r).
+        SBWT_DUMP_UNITIGS(sbwt_checked)
 
-    THEMISTO2_EXPORT.out.unitigs
-    | join(THEMISTO2_EXPORT.out.colour_sets)
-    | join(THEMISTO2_EXPORT.out.metadata)
-    | join(COLOUR_MAPPING.out.label_mapping)
-    | set { export }
+        THEMISTO2_STATS(THEMISTO2_BUILD.out.index)
 
-    // Stage names and their order in the report live in checkpoint.nf (checkpoint_steps()).
-    Channel.empty()
-    | mix( COLOUR_MAPPING.out.file_colours.map  { meta, f -> [meta, 'colourfile', 'colourfile', f] } )
-    | mix( GGCAT.out.unitigs.map                { meta, f -> [meta, 'ggcat_unitigs', 'fasta', f] } )
-    | mix( SBWT_DUMP_UNITIGS.out.unitigs.map    { meta, f -> [meta, 'sbwt_unitigs', 'fasta', f] } )
-    | mix( THEMISTO2_EXPORT.out.unitigs.map     { meta, f -> [meta, 'export_unitigs', 'fasta', f] } )
-    | set { fasta_checkpoint_inputs }
+        THEMISTO2_EXPORT(THEMISTO2_STATS.out.index)
 
-    THEMISTO2_STATS.out.stats.map { meta, f -> [meta, 'themisto_index', f] }
-    | set { themisto_checkpoint_inputs }
+        THEMISTO2_EXPORT.out.unitigs
+        | join(THEMISTO2_EXPORT.out.colour_sets)
+        | join(THEMISTO2_EXPORT.out.metadata)
+        | join(COLOUR_MAPPING.out.label_mapping)
+        | set { export }
 
-    CHECKPOINT_FASTA(fasta_checkpoint_inputs)
-    CHECKPOINT_THEMISTO(themisto_checkpoint_inputs)
+        // Stage names and their order in the report live in checkpoint.nf (checkpoint_steps()).
+        Channel.empty()
+        | mix( COLOUR_MAPPING.out.file_colours.map  { meta, f -> [meta, 'colourfile', 'colourfile', f] } )
+        | mix( GGCAT.out.unitigs.map                { meta, f -> [meta, 'ggcat_unitigs', 'fasta', f] } )
+        | mix( SBWT_DUMP_UNITIGS.out.unitigs.map    { meta, f -> [meta, 'sbwt_unitigs', 'fasta', f] } )
+        | mix( THEMISTO2_EXPORT.out.unitigs.map     { meta, f -> [meta, 'export_unitigs', 'fasta', f] } )
+        | set { fasta_checkpoint_inputs }
+
+        THEMISTO2_STATS.out.stats.map { meta, f -> [meta, 'themisto_index', f] }
+        | set { themisto_checkpoint_inputs }
+
+        CHECKPOINT_FASTA(fasta_checkpoint_inputs)
+        CHECKPOINT_THEMISTO(themisto_checkpoint_inputs)
+
+        CHECKPOINT_FASTA.out.row.mix(CHECKPOINT_THEMISTO.out.row)
+        | set { checkpoints }
+    } else {
+        //TODO Better way to have optional workflow output
+        Channel.empty()
+        | set { export }
+        Channel.empty()
+        | set { checkpoints }
+    }
 
     emit:
     sbwt_index  = checked_index
     export      = export
-    checkpoints = CHECKPOINT_FASTA.out.row.mix(CHECKPOINT_THEMISTO.out.row)
+    checkpoints = checkpoints
 }
