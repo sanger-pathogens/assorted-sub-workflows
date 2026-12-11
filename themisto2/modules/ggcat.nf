@@ -30,7 +30,7 @@ process GGCAT {
     """
     mkdir -p ${temp_dir}
     ggcat build \\
-        --input-lists ${file_colors_input} \\
+        --input-lists ${file_colours_input} \\
         --output-file ${unitigs_fna} \\
         --min-multiplicity 1 \\
         --kmer-length ${params.colour_index_kmer_size} \\
