@@ -183,7 +183,7 @@ def main():
     missing_values = {}
     metadata["_raw_label"] = metadata[group_label]
 
-    missing_labels = metadata[group_label].is_in(MISSING_SET)
+    missing_labels = metadata[group_label].isin(MISSING_SET)
     metadata.loc[missing_labels, group_label] = UNCLASSIFIED
     metadata.loc[missing_labels, "_rule"] = "missing_value"
     
