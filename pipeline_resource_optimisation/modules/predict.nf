@@ -19,7 +19,6 @@ process PREDICT {
     modelling predict \\
         -n ${params.model} \\
         -tag ${params.model_tag} \\
-        --predict \\
         --data ${model_feature_table} \\
         --adjust-value ${params.model_adjust_value} \\
         --adjust-scale ${params.model_adjust_scale} \\
