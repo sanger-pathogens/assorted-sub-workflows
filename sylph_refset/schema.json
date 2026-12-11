@@ -5,6 +5,10 @@
         "default": "/data/pam/software/sylph/gtdb-r226-c200-dbv1/gtdb-r226-c200-dbv1.syldb",
         "help_text": "Path to a pre-built Sylph database (.syldb)."
       },
+      "sylph_query_mem":{
+        "default": "120",
+        "help_text": "Amount of memory (in GB) to allocate for sylph query process initial run (doubles upon retry)."
+      },
       "sylph_k": {
         "default": "31",
         "help_text": "Sketch k-mer size (21|31)."
