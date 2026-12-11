@@ -36,6 +36,6 @@ process COLOUR_MAPPING {
         --group-label ${params.group_label} \\
         --unclassified ${params.handle_unclassified} \\
         ${assembly_arg} \\
-        --output_dir .
+        --output-dir .
     """
 }
