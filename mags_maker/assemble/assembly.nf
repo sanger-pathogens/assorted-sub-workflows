@@ -40,11 +40,7 @@ workflow METAWRAP_ASSEMBLE {
     }
     
     if (params.metaspades) {
-        
-        if (params.assembly_model && !params.model_x_table) { 
-           error("When --assembly_model true the model requires a table from --model_x_table: a CSV of model features with one row per sample, keyed by a sample_ID column")
-        }
-
+    
         if (params.assembly_model) {
             // sample_ID,...,prediction, one line per row of the table.
             PREDICT( predictor_csv )
