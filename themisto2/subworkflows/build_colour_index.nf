@@ -35,10 +35,10 @@ workflow BUILD_COLOUR_INDEX {
     SBWT_CHECK.out.index
     | filter { meta, sbwt, result ->
         if (result == 'PASS') {
-            log.info("SBWT check passed: species index ${meta.ID}")
+            log.info("SBWT index check passed: ${meta.ID}")
             return true
         }
-        log.warn("SBWT check FAILED: species index ${meta.ID} -- skipping everything downstream for this species.")
+        log.warn("SBWT index check FAILED: ${meta.ID} -- skipping everything downstream.")
         false
     }
     | map { meta, sbwt, result -> [meta, sbwt] }
