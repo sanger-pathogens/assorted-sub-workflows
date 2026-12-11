@@ -34,6 +34,7 @@ process COLOUR_MAPPING {
         --output-prefix ${meta.ID} \\
         --sample-col ${params.sample_col} \\
         --group-label ${params.group_label} \\
+        --unclassified ${params.handle_unclassified} \\
         ${assembly_arg} \\
         --output_dir .
     """
