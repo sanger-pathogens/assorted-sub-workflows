@@ -13,10 +13,8 @@ process THEMISTO2_BUILD {
 
     container "quay.io/sangerpathogens/themisto2:0.1.0-ffb98e6-c1"
 
-    // Final output: results/<species>/index/species_index.thm2, or <group>_marker_index.thm2
-    // for a group's candidate index.
-    publishDir mode: 'copy', path: "${species_outdir(meta)}/index",
-               saveAs: { fn -> meta.species ? "${meta.ID}_marker_index.thm2" : 'species_index.thm2' }
+    // Final output: results/<group>/index/<group>-<kmer_size>.thm2
+    publishDir mode: 'copy', path: "${species_outdir(meta)}/index"
 
     input:
     tuple val(meta), path(file_colours_input), path(sbwt_index), path(lcs_index)
@@ -25,7 +23,7 @@ process THEMISTO2_BUILD {
     tuple val(meta), path(index_thm2), emit: index
 
     script:
-    index_thm2 = "${meta.ID}.thm2"
+    index_thm2 = "${meta.ID}-${params.colour_index_kmer_size}.thm2"
     index_build_params = "--file-colors ${file_colours_input} -o ${index_thm2} -s ${sbwt_index} -l ${lcs_index} -k ${params.colour_index_kmer_size} -t ${task.cpus}"
 
     if (params.temp_dir) {
