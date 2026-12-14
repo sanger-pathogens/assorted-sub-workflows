@@ -2,7 +2,7 @@ include { species_outdir } from './publish_paths.nf'
 
 process COLOUR_MAPPING {
     tag "${meta.ID}"
-    label 'cpu_4'
+    label 'cpu_1'
     label 'mem_4'
     label 'time_queue_from_normal'
 

@@ -47,7 +47,7 @@ process SBWT_BUILD {
 
 process SBWT_CHECK {
     tag "${meta.ID}"
-    label 'cpu_4'
+    label 'cpu_1'
     label 'mem_2'
     label 'time_30m'
 
