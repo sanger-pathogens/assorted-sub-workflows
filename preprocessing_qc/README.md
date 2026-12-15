@@ -51,6 +51,7 @@ includeConfig "./assorted-sub-workflows/preprocessing_qc/preprocessing_qc.config
     sample_pass_fail_qc_summary.csv     # one row per sample: the QC fields below, NA where a step did not run
   multiqc/
     <date>-qc_report.html               # MultiQC report across all samples (if --qc_multiqc_report)
+    <date>-qc_report_data.tar.gz        # MultiQC raw data in a zipped tar archive
 ```
 
 Emits: `preprocessed_reads_ch` (`[meta, read_1, read_2]`, plus any non-Illumina items unchanged), `fastp_stats`, `sylph_stats`,
