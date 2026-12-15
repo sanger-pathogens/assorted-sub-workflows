@@ -12,7 +12,7 @@ QC for paired short reads (`Platform` `ILLUMINA` or `PUBLIC_PAIRED`). Other plat
 3. **sylph**: taxonomic profiling with [taxo_profile](../taxo_profile/README.md) (`--sylph_profile`). Alpha
    diversity is off here (`--calculate_alpha_diverity false`).
 4. **MultiQC**: one report across all samples of the bowtie2 human alignment rates, fastp trimming and sylph-tax
-   profiles (`--qc_multiqc_report`, default on). It is made once every sample has finished.
+   profiles (`--qc_multiqc_report`, default on). It is made once every sample has finished and produces a gzipped directory of summaries as well as an html report.
 
 The fastp step replaces the [preprocessing](../preprocessing/README.md) subworkflow (Trimmomatic, BMTagger)
 for pipelines using this QC. The previous QC workflow (FastQC, Kraken2/Bracken, pass/fail report) is kept in
