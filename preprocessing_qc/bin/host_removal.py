@@ -31,6 +31,7 @@ def fastq_records(path):
 
 
 def interleave(read_1, read_2):
+    """Take two FASTQ files and write an interleaved stream to stdout, with /1 and /2 suffixes."""
     out = sys.stdout.buffer
     for (header, seq_1, _, qual_1), (_, seq_2, _, qual_2) in zip(
         fastq_records(read_1), fastq_records(read_2), strict=True
@@ -40,6 +41,7 @@ def interleave(read_1, read_2):
 
 
 def mark_mates():
+    """Mark paired mates in SAM records."""
     for line in sys.stdin:
         if line.startswith("@"):
             sys.stdout.write(line)

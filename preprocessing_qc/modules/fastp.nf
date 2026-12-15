@@ -6,6 +6,11 @@ def grade(value, warn, fail, higher_is_bad = false) {
 }
 
 def fastp_qc(fastp_json) {
+    """
+    This function parses the fastp JSON report and returns a map of QC metrics directly from a channel
+    It allows us to avoid having to parse the JSON in the main workflow, which would require a separate process
+    and ingest it directly into the meta map for the sample.
+    """
     def report = new groovy.json.JsonSlurper().parse(fastp_json.toFile())
     def before = report.summary.before_filtering
     def after = report.summary.after_filtering
