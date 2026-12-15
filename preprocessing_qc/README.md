@@ -2,6 +2,8 @@
 
 QC for paired short reads (`Platform` `ILLUMINA` or `PUBLIC_PAIRED`). Other platforms pass through unchanged.
 
+> [!NOTE] > `PUBLIC_PAIRED` reads are currently treated as Illumina (we do not have anything special for other platforms at the moment). Because they do not come from iRODS, they always go through human read removal with `--host_removal auto`.
+
 1. **Human read removal** (bowtie2): matched to NPG's production method, using the NPG P4 container and NPG's
    T2T-CHM13v2.0 index. Each read is aligned single-end with `--local --very-sensitive-local`, and a pair is kept
    only if neither mate aligns. With `--host_removal auto` (default) it runs on every sample except reads from
@@ -58,11 +60,11 @@ Emits: `preprocessed_reads_ch` (`[meta, read_1, read_2]`, plus any non-Illumina 
 Each QC step adds its results to the meta of `preprocessed_reads_ch`, so they are emitted only once sylph has
 finished for every sample:
 
-| Step         | Meta fields                                                                                                                                                                                                                                                                            |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Host removal | `host_reads_in`, `host_reads_aligned_human`, `host_reads_kept`, `host_pct_removed` (if it ran)                                                                                                                                                                                         |
-| fastp        | every field `fastp_qc()` in [modules/fastp.nf](modules/fastp.nf) returns, prefixed `fastp_`: read and base counts, Q30, GC, duplication, filtered reads, and PASS/WARN/FAIL grades `fastp_read{1,2}_per_base_quality`, `fastp_read{1,2}_per_seq_quality`, `fastp_read{1,2}_per_base_N` |
-| sylph        | every field `sylph_qc()` in [modules/pass_or_fail.nf](modules/pass_or_fail.nf) returns, prefixed `sylph_`: percent of reads classified, species count, top genus and species with their relative abundance, and `sylph_taxonomy`: PASS/FAIL against `--genus_abundance_threshold` and `--species_abundance_threshold`. All NA if sylph gave no profile                                                                                                                                                    |
+| Step         | Meta fields                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Host removal | `host_reads_in`, `host_reads_aligned_human`, `host_reads_kept`, `host_pct_removed` (if it ran)                                                                                                                                                                                                                                                         |
+| fastp        | every field `fastp_qc()` in [modules/fastp.nf](modules/fastp.nf) returns, prefixed `fastp_`: read and base counts, Q30, GC, duplication, filtered reads, and PASS/WARN/FAIL grades `fastp_read{1,2}_per_base_quality`, `fastp_read{1,2}_per_seq_quality`, `fastp_read{1,2}_per_base_N`                                                                 |
+| sylph        | every field `sylph_qc()` in [modules/pass_or_fail.nf](modules/pass_or_fail.nf) returns, prefixed `sylph_`: percent of reads classified, species count, top genus and species with their relative abundance, and `sylph_taxonomy`: PASS/FAIL against `--genus_abundance_threshold` and `--species_abundance_threshold`. All NA if sylph gave no profile |
 
 ## Parameters
 
