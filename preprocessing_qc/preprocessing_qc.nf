@@ -3,7 +3,7 @@ include { BOWTIE2_HOST_REMOVAL } from './modules/host_removal.nf'
 include { FASTP
           fastp_qc             } from './modules/fastp.nf'
 include { TAXO_PROFILE         } from '../taxo_profile/taxo_profile.nf'
-include { PASS_OR_FAIL_SYLPH   } from './modules/pass_or_fail.nf'
+include { sylph_qc             } from './modules/pass_or_fail.nf'
 include { MULTIQC              } from '../reporting/modules/multiqc.nf'
 
 // a CSV header line and one row of the sample's meta values (NA where missing), for collectFile(keepHeader: true, skip: 1)
@@ -12,8 +12,8 @@ def csv_lines(meta, columns) {
     ([ "sample_id" ] + columns).join(",") + "\n" + ([ meta.ID ] + values).join(",") + "\n"
 }
 
-def fastp_columns(meta) {
-    meta.keySet().findAll { column -> column.startsWith("fastp_") } as List
+def prefixed_columns(meta, prefix) {
+    meta.keySet().findAll { column -> column.startsWith(prefix) } as List
 }
 
 //switch is banned :(
@@ -58,6 +58,7 @@ workflow PREPROCESSING_QC {
     emit:
     preprocessed_reads_ch = QC_ILLUMINA.out.preprocessed_reads_ch.mix(not_qcd_ch)
     fastp_stats = QC_ILLUMINA.out.fastp_stats
+    sylph_stats = QC_ILLUMINA.out.sylph_stats
     host_removal_stats = QC_ILLUMINA.out.host_removal_stats
     sylph_report = QC_ILLUMINA.out.sylph_report
     sylphtax_mpa_report = QC_ILLUMINA.out.sylphtax_mpa_report
@@ -110,7 +111,7 @@ workflow QC_ILLUMINA {
         | set { fastp_reads_ch }
 
         fastp_reads_ch
-        | map { meta, read_1, read_2 -> csv_lines(meta, fastp_columns(meta)) }
+        | map { meta, read_1, read_2 -> csv_lines(meta, prefixed_columns(meta, "fastp_")) }
         | collectFile(name: "fastp_statistics.csv", keepHeader: true, skip: 1, sort: true,
                       storeDir: "${params.outdir}/preprocessing_summary_stats")
         | set { fastp_stats }
@@ -120,18 +121,28 @@ workflow QC_ILLUMINA {
             sylph_report = TAXO_PROFILE.out.sylph_report
             sylphtax_mpa_report = TAXO_PROFILE.out.sylphtax_mpa_report
 
-            PASS_OR_FAIL_SYLPH(sylphtax_mpa_report)
-
-            // add the sylph grade to the meta, joining on the sample ID; NA where sylph gave none (e.g. a sample with no reads)
+            // add the sylph summary to the meta, joining on the sample ID; a sample without a profile (e.g. no reads left after QC) gets NA
             fastp_reads_ch
             | map { meta, read_1, read_2 -> [ meta.ID, meta, read_1, read_2 ] }
-            | join(PASS_OR_FAIL_SYLPH.out.pass_or_fail.map { meta, grade -> [ meta.ID, grade ] }, remainder: true)
-            | map { id, meta, read_1, read_2, grade -> [ meta + [ sylph_taxonomy: grade ?: "NA" ], read_1, read_2 ] }
+            | join(sylphtax_mpa_report.map { meta, report -> [ meta.ID, report ] }, remainder: true)
+            | map { id, meta, read_1, read_2, report ->
+                [ meta + sylph_qc(report).collectEntries { column, value -> [ "sylph_${column}".toString(), value ] }, read_1, read_2 ]
+            }
             | set { preprocessed_reads_ch }
+
+            preprocessed_reads_ch
+            | map { meta, read_1, read_2 -> csv_lines(meta, prefixed_columns(meta, "sylph_")) }
+            | collectFile(name: "sylph_statistics.csv", keepHeader: true, skip: 1, sort: true,
+                          storeDir: "${params.outdir}/preprocessing_summary_stats")
+            | set { sylph_stats }
+
         } else {
+
             sylph_report = Channel.empty()
             sylphtax_mpa_report = Channel.empty()
+            sylph_stats = Channel.empty()
             preprocessed_reads_ch = fastp_reads_ch
+
         }
 
         if (params.qc_multiqc_report) {
@@ -147,10 +158,10 @@ workflow QC_ILLUMINA {
             multiqc_report = Channel.empty()
         }
 
-        // one row per sample from its meta; NA where a step did not run for it
+        // one row per sample from its meta otherwise just NA if it failed for some reason (e.g. no reads left after QC)
         def host_columns = [ "host_reads_in", "host_reads_aligned_human", "host_reads_kept", "host_pct_removed" ]
         preprocessed_reads_ch
-        | map { meta, read_1, read_2 -> csv_lines(meta, host_columns + fastp_columns(meta) + [ "sylph_taxonomy" ]) }
+        | map { meta, read_1, read_2 -> csv_lines(meta, host_columns + prefixed_columns(meta, "fastp_") + [ "sylph_taxonomy" ]) }
         | collectFile(name: "sample_pass_fail_qc_summary.csv", keepHeader: true, skip: 1, sort: true,
                       storeDir: "${params.outdir}/qc_pass_fail_summary")
         | set { qc_summary }
@@ -158,6 +169,7 @@ workflow QC_ILLUMINA {
     } else {
         preprocessed_reads_ch = reads_ch
         fastp_stats = Channel.empty()
+        sylph_stats = Channel.empty()
         host_removal_stats = Channel.empty()
         sylph_report = Channel.empty()
         sylphtax_mpa_report = Channel.empty()
@@ -168,6 +180,7 @@ workflow QC_ILLUMINA {
     emit:
     preprocessed_reads_ch
     fastp_stats
+    sylph_stats
     host_removal_stats
     sylph_report
     sylphtax_mpa_report

@@ -44,6 +44,7 @@ includeConfig "./assorted-sub-workflows/preprocessing_qc/preprocessing_qc.config
     sylph/<ID>.sylphmpa                 # sylph-tax MetaPhlAn-style profile
   preprocessing_summary_stats/
     fastp_statistics.csv                # the fastp_ meta fields, per sample
+    sylph_statistics.csv                # the sylph_ meta fields, per sample (if --sylph_profile)
     host_removal_statistics.csv         # reads in, aligned to human and kept, per sample (if any ran)
   qc_pass_fail_summary/
     sample_pass_fail_qc_summary.csv     # one row per sample: the QC fields below, NA where a step did not run
@@ -51,7 +52,7 @@ includeConfig "./assorted-sub-workflows/preprocessing_qc/preprocessing_qc.config
     <date>-qc_report.html               # MultiQC report across all samples (if --qc_multiqc_report)
 ```
 
-Emits: `preprocessed_reads_ch` (`[meta, read_1, read_2]`, plus any non-Illumina items unchanged), `fastp_stats`,
+Emits: `preprocessed_reads_ch` (`[meta, read_1, read_2]`, plus any non-Illumina items unchanged), `fastp_stats`, `sylph_stats`,
 `host_removal_stats`, `sylph_report` and `sylphtax_mpa_report` (both `[meta, file]`), `multiqc_report` and `qc_summary`.
 
 Each QC step adds its results to the meta of `preprocessed_reads_ch`, so they are emitted only once sylph has
@@ -61,7 +62,7 @@ finished for every sample:
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Host removal | `host_reads_in`, `host_reads_aligned_human`, `host_reads_kept`, `host_pct_removed` (if it ran)                                                                                                                                                                                         |
 | fastp        | every field `fastp_qc()` in [modules/fastp.nf](modules/fastp.nf) returns, prefixed `fastp_`: read and base counts, Q30, GC, duplication, filtered reads, and PASS/WARN/FAIL grades `fastp_read{1,2}_per_base_quality`, `fastp_read{1,2}_per_seq_quality`, `fastp_read{1,2}_per_base_N` |
-| sylph        | `sylph_taxonomy`: PASS/FAIL against `--genus_abundance_threshold` and `--species_abundance_threshold`, NA if sylph gave no profile                                                                                                                                                     |
+| sylph        | every field `sylph_qc()` in [modules/pass_or_fail.nf](modules/pass_or_fail.nf) returns, prefixed `sylph_`: percent of reads classified, species count, top genus and species with their relative abundance, and `sylph_taxonomy`: PASS/FAIL against `--genus_abundance_threshold` and `--species_abundance_threshold`. All NA if sylph gave no profile                                                                                                                                                    |
 
 ## Parameters
 

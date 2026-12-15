@@ -79,7 +79,7 @@ process SYLPHTAX_TAXPROF {
     label 'mem_2'
     label 'time_queue_from_small'
 
-    publishDir params.outdir, saveAs: { filename -> "${file(filename).baseName}/sylph/${filename}" }, pattern: "*.sylphmpa", mode: 'copy', overwrite: true
+    publishDir params.outdir, saveAs: { filename -> "${file(filename).baseName}/sylph/${filename}" }, pattern: "*.sylphmpa", mode: 'copy', overwrite: true, enabled: params.save_individual_reports
 
     container 'quay.io/biocontainers/sylph-tax:1.9.2--pyhdfd78af_0'
 
