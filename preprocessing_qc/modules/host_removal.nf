@@ -6,6 +6,8 @@ process BOWTIE2_HOST_REMOVAL {
 
     container 'ghcr.io/wtsi-npg/p4:0.48.5'
 
+    publishDir "${params.outdir}/${meta.ID}/host_removal/", pattern: "*{.bowtie2.log,_host_removal_stats.csv}", mode: 'copy', overwrite: true, enabled: params.save_individual_reports
+
     input:
     tuple val(meta), path(read_1), path(read_2)
 

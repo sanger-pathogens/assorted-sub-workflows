@@ -39,8 +39,10 @@ includeConfig "./assorted-sub-workflows/preprocessing_qc/preprocessing_qc.config
 <outdir>/
   preprocessed_fastqs/                  # QC'd reads (inside <ID>/ with --save_method nested)
     <ID>_preprocessed_{1,2}.fastq.gz
-  <ID>/
-    fastp/<ID>.fastp.{json,html}        # if --save_individual_fastp_reports
+  <ID>/                                 # if --save_individual_reports
+    host_removal/<ID>.bowtie2.log       # bowtie2 alignment summary (if host removal ran)
+    host_removal/<ID>_host_removal_stats.csv
+    fastp/<ID>.fastp.{json,html}
     sylph/<ID>_sylph_profile.tsv        # sylph profile (no file if sylph found nothing)
     sylph/<ID>.sylphmpa                 # sylph-tax MetaPhlAn-style profile
   preprocessing_summary_stats/
@@ -75,7 +77,7 @@ finished for every sample:
 | `--host_bowtie2_index`            | NPG T2T-CHM13v2.0               | bowtie2 index of the human reference genome.                                                                                                                                                                                                       |
 | `--fastp_options`                 | see `qc.config`                 | Options passed to fastp.                                                                                                                                                                                                                           |
 | `--fastp_trim_poly_g`             | `true`                          | Force polyG trimming (`-g`); false disables it (`-G`).                                                                                                                                                                                             |
-| `--save_individual_fastp_reports` | `true`                          | Publish fastp JSON/HTML reports.                                                                                                                                                                                                                   |
+| `--save_individual_reports`       | `false`                         | Publish per-sample bowtie2, fastp and sylph reports.                                                                                                                                                                                               |
 | `--publish_clean_reads`           | `true`                          | Publish QC'd reads.                                                                                                                                                                                                                                |
 | `--sylph_profile`                 | `true`                          | Run sylph profiling; other sylph options are in [taxo_profile](../taxo_profile/README.md).                                                                                                                                                         |
 | `--qc_multiqc_report`             | `true`                          | Make one MultiQC report of bowtie2, fastp and sylph-tax results across all samples.                                                                                                                                                                |

@@ -38,9 +38,9 @@
                 "default": true,
                 "help_text": "Force polyG tail trimming (fastp -g). Set to false to disable it (-G)."
             },
-            "save_individual_fastp_reports": {
-                "default": true,
-                "help_text": "Publish the per-sample fastp JSON and HTML reports into <outdir>/<ID>/fastp/."
+            "save_individual_reports": {
+                "default": false,
+                "help_text": "Publish the per-sample bowtie2 log and stats, fastp JSON/HTML and sylph reports into <outdir>/<ID>/."
             }
         },
         "Sylph": {
