@@ -8,8 +8,7 @@ QC for paired short reads (`Platform` `ILLUMINA` or `PUBLIC_PAIRED`). Other plat
    T2T-CHM13v2.0 index. Each read is aligned single-end with `--local --very-sensitive-local`, and a pair is kept
    only if neither mate aligns. With `--host_removal auto` (default) it runs on every sample except reads from
    iRODS, which NPG has already depleted. This relies on `meta.input_source`, which `MIXED_INPUT` sets.
-2. **fastp**: quality trimming matched to the previous Trimmomatic defaults (`SLIDINGWINDOW:4:20 CROP:151
-MINLEN:70`), plus forced polyG tail trimming.
+2. **fastp**: quality trimming uses a sliding window of 4 with a minimum avaerage quality of 20. It crops reads a 151 bp and retains reads with a minimum length of 70 plus it is optional to use forced polyG tail trimming.
 3. **sylph**: taxonomic profiling with [taxo_profile](../taxo_profile/README.md) (`--sylph_profile`). Alpha
    diversity is off here (`--calculate_alpha_diverity false`).
 4. **MultiQC**: one report across all samples of the bowtie2 human alignment rates, fastp trimming and sylph-tax
