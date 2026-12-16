@@ -23,7 +23,7 @@ process SYLPH_SKETCH {
 process SYLPH_PROFILE {
     tag "batch_${batch_index}"
     label 'cpu_8'
-    label 'mem_32'
+    label 'mem_8'
     label 'time_queue_from_normal'
 
     publishDir params.outdir, saveAs: { filename -> "${filename - ~/_sylph_profile\.tsv$/}/sylph/${filename}" }, pattern: "*_sylph_profile.tsv", mode: 'copy', overwrite: true, enabled: params.save_individual_reports
