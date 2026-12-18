@@ -12,8 +12,9 @@ def csv_lines(meta, columns) {
     ([ "sample_id" ] + columns).join(",") + "\n" + ([ meta.ID ] + values).join(",") + "\n"
 }
 
-def prefixed_columns(meta, prefix) {
-    meta.keySet().findAll { column -> column.startsWith(prefix) } as List
+def prefixed_columns(meta, prefix, remove_columns = []) {
+    def columns = meta.keySet().findAll { column -> column.startsWith(prefix) } as List
+    (columns as Set - remove_columns as Set) as List
 }
 
 //switch is banned :(
@@ -27,6 +28,7 @@ def needs_host_removal(meta) {
     // "auto": reads from iRODS have already been through NPG's human read removal
     return meta.input_source != "IRODS"
 }
+
 
 workflow PREPROCESSING_QC {
     take:
@@ -78,6 +80,16 @@ workflow QC_ILLUMINA {
     reads_ch // meta, read_1, read_2
 
     main:
+
+    def qc_passfail_columns = [ "fastp_read1_per_base_quality",
+                                "fastp_read1_per_seq_quality",
+                                "fastp_read1_per_base_N",
+                                "fastp_read2_per_base_quality",
+                                "fastp_read2_per_seq_quality",
+                                "fastp_read2_per_base_N",
+                                "sylph_taxonomy"
+                              ]
+    
     if (params.preprocessing_qc) {
         if (!(params.host_removal in ["auto", "all", "none"])) {
             error "--host_removal must be one of auto, all or none (got '${params.host_removal}')"
@@ -111,7 +123,7 @@ workflow QC_ILLUMINA {
         | set { fastp_reads_ch }
 
         fastp_reads_ch
-        | map { meta, read_1, read_2 -> csv_lines(meta, prefixed_columns(meta, "fastp_")) }
+        | map { meta, read_1, read_2 -> csv_lines(meta, prefixed_columns(meta, "fastp_", qc_passfail_columns)) }
         | collectFile(name: "fastp_statistics.csv", keepHeader: true, skip: 1, sort: true,
                       storeDir: "${params.outdir}/preprocessing_summary_stats")
         | set { fastp_stats }
@@ -131,7 +143,7 @@ workflow QC_ILLUMINA {
             | set { preprocessed_reads_ch }
 
             preprocessed_reads_ch
-            | map { meta, read_1, read_2 -> csv_lines(meta, prefixed_columns(meta, "sylph_")) }
+            | map { meta, read_1, read_2 -> csv_lines(meta, prefixed_columns(meta, "sylph_", qc_passfail_columns)) }
             | collectFile(name: "sylph_statistics.csv", keepHeader: true, skip: 1, sort: true,
                           storeDir: "${params.outdir}/preprocessing_summary_stats")
             | set { sylph_stats }
@@ -159,9 +171,9 @@ workflow QC_ILLUMINA {
         }
 
         // one row per sample from its meta otherwise just NA if it failed for some reason (e.g. no reads left after QC)
-        def host_columns = [ "host_reads_in", "host_reads_aligned_human", "host_reads_kept", "host_pct_removed" ]
+
         preprocessed_reads_ch
-        | map { meta, read_1, read_2 -> csv_lines(meta, host_columns + prefixed_columns(meta, "fastp_") + [ "sylph_taxonomy" ]) }
+        | map { meta, read_1, read_2 -> csv_lines(meta, qc_passfail_columns) }
         | collectFile(name: "sample_pass_fail_qc_summary.csv", keepHeader: true, skip: 1, sort: true,
                       storeDir: "${params.outdir}/qc_pass_fail_summary")
         | set { qc_summary }
